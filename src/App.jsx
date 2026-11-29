@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Analytics } from "@vercel/analytics/react";
 
 import AddSpotModal from "./components/AddSpotModal";
 import LaunchSplash from "./components/LaunchSplash";
@@ -401,6 +402,7 @@ export default function App() {
         isLiveBackend={isLiveBackend}
         onClose={() => setIsAddSpotOpen(false)}
       />
+      <Analytics />
     </div>
   );
 }
