@@ -105,7 +105,7 @@ export default function AddSpotModal({
       "bottom-right"
     );
 
-    const marker = new Marker({ color: "#f06543", draggable: true })
+    const marker = new Marker({ color: "#eab308", draggable: true })
       .setLngLat([startLng, startLat])
       .addTo(map);
 
@@ -135,7 +135,12 @@ export default function AddSpotModal({
     mapRef.current = map;
     markerRef.current = marker;
 
+    const resizeFrame = window.requestAnimationFrame(() => {
+      map.resize();
+    });
+
     return () => {
+      window.cancelAnimationFrame(resizeFrame);
       marker.remove();
       map.remove();
       markerRef.current = null;
@@ -267,8 +272,10 @@ export default function AddSpotModal({
       <div className="add-spot-modal" onClick={event => event.stopPropagation()}>
         <div className="add-spot-modal__head">
           <div>
-            <p className="section-label">Community curation</p>
             <h2 id="add-spot-title">Add a hidden spot to OnSpot</h2>
+            <p className="add-spot-modal__sub">
+              Account-free community curation. Spots are reviewed before going live.
+            </p>
           </div>
           <button
             type="button"
@@ -289,7 +296,6 @@ export default function AddSpotModal({
 
         {submittedSpot ? (
           <div className="modal-success">
-            <p className="section-label">Submitted for review</p>
             <h3>Thanks! {submittedSpot.name} is in the queue.</h3>
             <p>
               To keep OnSpot free of spam and misplaced pins, new spots in{" "}
