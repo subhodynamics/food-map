@@ -358,7 +358,6 @@ export default function App() {
 
         <DiscoveryPanel
           cityCatalog={cityCatalog}
-          activeCity={activeCity}
           activeCityData={activeCityData}
           activeCategory={activeCategory}
           categories={categories}

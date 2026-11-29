@@ -93,9 +93,16 @@ export default function FoodMap({
   const onSelectOutletRef = useRef(onSelectOutlet);
   const onSelectCityRef = useRef(onSelectCity);
   const onClearSelectionRef = useRef(onClearSelection);
+  const mapInfoRef = useRef(null);
   const [activeStyleId, setActiveStyleId] = useState(MAP_STYLES[0].id);
   const [isLayerMenuOpen, setIsLayerMenuOpen] = useState(false);
   const [soundOn, setSoundOn] = useState(() => isSoundEnabled());
+
+  function toggleSound() {
+    const next = !soundOn;
+    setSoundEnabled(next);
+    setSoundOn(next);
+  }
 
   onSelectOutletRef.current = onSelectOutlet;
   onSelectCityRef.current = onSelectCity;
@@ -139,7 +146,14 @@ export default function FoodMap({
 
     mapRef.current = map;
 
+    function handleResize() {
+      map.setPadding(getDesktopMapPadding());
+    }
+
+    window.addEventListener("resize", handleResize);
+
     return () => {
+      window.removeEventListener("resize", handleResize);
       map.remove();
       mapRef.current = null;
       hasMountedViewportRef.current = false;
@@ -290,11 +304,38 @@ export default function FoodMap({
     };
   }, [activeCity, outlets.length, cityCatalog]);
 
+  useEffect(() => {
+    if (!isLayerMenuOpen) {
+      return undefined;
+    }
+
+    function handleOutsideOrEscape(event) {
+      if (event.type === "keydown" && event.key === "Escape") {
+        setIsLayerMenuOpen(false);
+        return;
+      }
+      if (
+        event.type === "pointerdown" &&
+        mapInfoRef.current &&
+        !mapInfoRef.current.contains(event.target)
+      ) {
+        setIsLayerMenuOpen(false);
+      }
+    }
+
+    document.addEventListener("pointerdown", handleOutsideOrEscape);
+    window.addEventListener("keydown", handleOutsideOrEscape);
+    return () => {
+      document.removeEventListener("pointerdown", handleOutsideOrEscape);
+      window.removeEventListener("keydown", handleOutsideOrEscape);
+    };
+  }, [isLayerMenuOpen]);
+
   return (
     <>
       <div ref={containerRef} className="map-canvas" />
 
-      <div className="map-info-wrap">
+      <div ref={mapInfoRef} className="map-info-wrap">
         {isLayerMenuOpen && (
           <div className="map-style-popover" role="dialog" aria-label="Map appearance">
             <p className="map-style-popover__title">Map style</p>
@@ -315,11 +356,7 @@ export default function FoodMap({
               <button
                 type="button"
                 className={`map-style-pill ${soundOn ? "map-style-pill--active" : ""}`}
-                onClick={() => {
-                  const next = !soundOn;
-                  setSoundEnabled(next);
-                  setSoundOn(next);
-                }}
+                onClick={toggleSound}
               >
                 {soundOn ? "On" : "Muted"}
               </button>
@@ -331,11 +368,7 @@ export default function FoodMap({
           <button
             type="button"
             className={`map-info-btn ${!soundOn ? "map-info-btn--muted" : ""}`}
-            onClick={() => {
-              const next = !soundOn;
-              setSoundEnabled(next);
-              setSoundOn(next);
-            }}
+            onClick={toggleSound}
             aria-label={soundOn ? "Mute sound effects" : "Unmute sound effects"}
             aria-pressed={!soundOn}
             title={soundOn ? "Mute sound" : "Unmute sound"}

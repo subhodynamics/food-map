@@ -66,39 +66,51 @@ export function unlockAudio() {
   return ctx;
 }
 
-function playTone(
-  ctx,
-  { freq, endFreq, type = "sine", start = 0, duration = 0.08, gain = 0.2 }
-) {
+// Warm wooden/ceramic marimba strike: fundamental + soft 2nd harmonic + damped mallet transient.
+function playMarimbaNote(ctx, { freq, start = 0, duration = 0.42, gain = 0.12 }) {
   const now = ctx.currentTime + start;
-  const osc = ctx.createOscillator();
-  const amp = ctx.createGain();
 
-  osc.type = type;
-  osc.frequency.setValueAtTime(freq, now);
-  if (endFreq) {
-    osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
-  }
+  const filter = ctx.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(freq * 4.2, now);
+  filter.frequency.exponentialRampToValueAtTime(Math.max(400, freq * 1.4), now + duration);
 
-  amp.gain.setValueAtTime(0.0001, now);
-  amp.gain.linearRampToValueAtTime(gain, now + 0.005);
-  amp.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+  const fundamental = ctx.createOscillator();
+  const fundamentalGain = ctx.createGain();
+  fundamental.type = "sine";
+  fundamental.frequency.setValueAtTime(freq, now);
+  fundamentalGain.gain.setValueAtTime(0.0001, now);
+  fundamentalGain.gain.linearRampToValueAtTime(gain, now + 0.006);
+  fundamentalGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
-  osc.connect(amp);
-  amp.connect(ctx.destination);
+  const overtone = ctx.createOscillator();
+  const overtoneGain = ctx.createGain();
+  overtone.type = "triangle";
+  overtone.frequency.setValueAtTime(freq * 2, now);
+  overtoneGain.gain.setValueAtTime(0.0001, now);
+  overtoneGain.gain.linearRampToValueAtTime(gain * 0.24, now + 0.004);
+  overtoneGain.gain.exponentialRampToValueAtTime(0.0001, now + Math.min(0.11, duration * 0.35));
 
-  osc.start(now);
-  osc.stop(now + duration + 0.02);
+  fundamental.connect(fundamentalGain);
+  overtone.connect(overtoneGain);
+  fundamentalGain.connect(filter);
+  overtoneGain.connect(filter);
+  filter.connect(ctx.destination);
+
+  fundamental.start(now);
+  overtone.start(now);
+  fundamental.stop(now + duration + 0.02);
+  overtone.stop(now + duration + 0.02);
 }
 
-// Build a clean PCM WAV data URL for the 3-note opener chime so <audio>.play() can be tried on load.
+// Pre-bake a warm 2-note marimba chime into a WAV Blob so <audio>.play() works on reload.
 function getOpenerWavUrl() {
   if (cachedOpenerWavUrl || typeof window === "undefined") {
     return cachedOpenerWavUrl;
   }
 
   const sampleRate = 22050;
-  const totalSec = 0.9;
+  const totalSec = 0.72;
   const numSamples = Math.floor(sampleRate * totalSec);
   const buffer = new ArrayBuffer(44 + numSamples * 2);
   const view = new DataView(buffer);
@@ -123,10 +135,10 @@ function getOpenerWavUrl() {
   writeStr(36, "data");
   view.setUint32(40, numSamples * 2, true);
 
+  // D5 -> A5 warm fifth interval with subtle wood-mallet overtone decay
   const notes = [
-    { freq: 349.23, start: 0.04, dur: 0.45, amp: 0.16 },
-    { freq: 440.0, start: 0.12, dur: 0.48, amp: 0.16 },
-    { freq: 523.25, start: 0.2, dur: 0.6, amp: 0.18 }
+    { freq: 587.33, start: 0.03, dur: 0.38, amp: 0.13 },
+    { freq: 880.0, start: 0.14, dur: 0.5, amp: 0.15 }
   ];
 
   for (let i = 0; i < numSamples; i += 1) {
@@ -135,8 +147,10 @@ function getOpenerWavUrl() {
     for (const note of notes) {
       if (t >= note.start && t <= note.start + note.dur) {
         const localT = t - note.start;
-        const env = Math.min(1, localT / 0.012) * Math.exp(-4.5 * localT);
-        sample += Math.sin(2 * Math.PI * note.freq * localT) * note.amp * env;
+        const attack = Math.min(1, localT / 0.008);
+        const body = Math.sin(2 * Math.PI * note.freq * localT) * Math.exp(-6.2 * localT);
+        const knock = Math.sin(2 * Math.PI * (note.freq * 2) * localT) * 0.22 * Math.exp(-26 * localT);
+        sample += (body + knock) * note.amp * attack;
       }
     }
     const clamped = Math.max(-1, Math.min(1, sample));
@@ -148,7 +162,7 @@ function getOpenerWavUrl() {
   return cachedOpenerWavUrl;
 }
 
-// Crisp, dry mechanical/tactile tap (short filtered impulse, no musical pitch sweep)
+// Crisp, muted mechanical detent tap (wooden/ceramic key feel)
 export async function playClickSound() {
   if (!isSoundEnabled()) {
     return;
@@ -158,14 +172,14 @@ export async function playClickSound() {
     return;
   }
 
-  const duration = 0.016;
+  const duration = 0.013;
   const sampleCount = Math.max(1, Math.floor(ctx.sampleRate * duration));
   const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
   const data = buffer.getChannelData(0);
 
   for (let i = 0; i < sampleCount; i += 1) {
-    const env = 1 - i / sampleCount;
-    data[i] = (Math.random() * 2 - 1) * env * env;
+    const env = Math.pow(1 - i / sampleCount, 2.4);
+    data[i] = (Math.random() * 2 - 1) * env;
   }
 
   const source = ctx.createBufferSource();
@@ -173,12 +187,12 @@ export async function playClickSound() {
 
   const filter = ctx.createBiquadFilter();
   filter.type = "bandpass";
-  filter.frequency.value = 1800;
-  filter.Q.value = 1.4;
+  filter.frequency.value = 1350;
+  filter.Q.value = 1.25;
 
   const amp = ctx.createGain();
   const now = ctx.currentTime;
-  amp.gain.setValueAtTime(0.32, now);
+  amp.gain.setValueAtTime(0.24, now);
   amp.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
   source.connect(filter);
@@ -186,7 +200,7 @@ export async function playClickSound() {
   amp.connect(ctx.destination);
 
   source.start(now);
-  source.stop(now + duration + 0.005);
+  source.stop(now + duration + 0.004);
 }
 
 export async function playSurpriseSound() {
@@ -199,11 +213,12 @@ export async function playSurpriseSound() {
   }
 
   playClickSound();
-  playTone(ctx, { freq: 587.33, type: "sine", start: 0.02, duration: 0.14, gain: 0.14 });
-  playTone(ctx, { freq: 880.0, type: "sine", start: 0.08, duration: 0.22, gain: 0.16 });
+  playMarimbaNote(ctx, { freq: 587.33, start: 0.02, duration: 0.2, gain: 0.1 });
+  playMarimbaNote(ctx, { freq: 880.0, start: 0.09, duration: 0.34, gain: 0.12 });
 }
 
-export async function playCloudWhooshSound() {
+// Subtle paper/linen map sheet slide when the opener lifts away
+export async function playRevealSound() {
   if (!isSoundEnabled()) {
     return;
   }
@@ -212,7 +227,7 @@ export async function playCloudWhooshSound() {
     return;
   }
 
-  const duration = 0.65;
+  const duration = 0.22;
   const sampleCount = Math.floor(ctx.sampleRate * duration);
   const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
   const channel = buffer.getChannelData(0);
@@ -220,8 +235,8 @@ export async function playCloudWhooshSound() {
   let lastOut = 0;
   for (let i = 0; i < sampleCount; i += 1) {
     const white = Math.random() * 2 - 1;
-    lastOut = (lastOut + 0.05 * white) / 1.05;
-    channel[i] = lastOut * 2.4;
+    lastOut = (lastOut + 0.12 * white) / 1.12;
+    channel[i] = lastOut;
   }
 
   const noise = ctx.createBufferSource();
@@ -229,15 +244,15 @@ export async function playCloudWhooshSound() {
 
   const filter = ctx.createBiquadFilter();
   filter.type = "bandpass";
-  filter.Q.value = 0.8;
+  filter.Q.value = 0.7;
   const now = ctx.currentTime;
-  filter.frequency.setValueAtTime(280, now);
-  filter.frequency.exponentialRampToValueAtTime(760, now + 0.25);
-  filter.frequency.exponentialRampToValueAtTime(220, now + duration);
+  filter.frequency.setValueAtTime(900, now);
+  filter.frequency.exponentialRampToValueAtTime(2200, now + 0.09);
+  filter.frequency.exponentialRampToValueAtTime(750, now + duration);
 
   const amp = ctx.createGain();
   amp.gain.setValueAtTime(0.0001, now);
-  amp.gain.linearRampToValueAtTime(0.16, now + 0.14);
+  amp.gain.linearRampToValueAtTime(0.065, now + 0.045);
   amp.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
   noise.connect(filter);
@@ -248,12 +263,14 @@ export async function playCloudWhooshSound() {
   noise.stop(now + duration + 0.02);
 }
 
+export const playCloudWhooshSound = playRevealSound;
+
 export async function playOpenerSound() {
   if (!isSoundEnabled()) {
     return false;
   }
 
-  // Try standard HTML5 Audio first (counts toward Chrome Media Engagement Index).
+  // Try HTML5 Audio first (uses Chrome Media Engagement Index for reload autoplay).
   const wavUrl = getOpenerWavUrl();
   if (wavUrl) {
     try {
@@ -262,7 +279,7 @@ export async function playOpenerSound() {
       await audio.play();
       return true;
     } catch {
-      // Blocked by browser autoplay policy; fall through to AudioContext check.
+      // Blocked by autoplay policy; fall back to AudioContext if already running.
     }
   }
 
@@ -282,8 +299,7 @@ export async function playOpenerSound() {
     return false;
   }
 
-  playTone(ctx, { freq: 349.23, type: "sine", start: 0.06, duration: 0.42, gain: 0.16 });
-  playTone(ctx, { freq: 440.0, type: "sine", start: 0.14, duration: 0.45, gain: 0.16 });
-  playTone(ctx, { freq: 523.25, type: "sine", start: 0.22, duration: 0.55, gain: 0.18 });
+  playMarimbaNote(ctx, { freq: 587.33, start: 0.04, duration: 0.36, gain: 0.12 });
+  playMarimbaNote(ctx, { freq: 880.0, start: 0.14, duration: 0.48, gain: 0.14 });
   return true;
 }

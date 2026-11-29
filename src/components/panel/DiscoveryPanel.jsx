@@ -5,10 +5,9 @@ import { GEOLOCATION_STATUS } from "../../constants/explorer";
 import { formatDistance } from "../../utils/distance";
 import SpotDetailCard from "./SpotDetailCard";
 
-function EmptyState({ eyebrow, title, description, actionLabel, onAction }) {
+function EmptyState({ title, description, actionLabel, onAction }) {
   return (
     <div className="empty-card-state">
-      <p className="card-kicker">{eyebrow}</p>
       <h2>{title}</h2>
       <p>{description}</p>
       {actionLabel && onAction && (
@@ -22,7 +21,6 @@ function EmptyState({ eyebrow, title, description, actionLabel, onAction }) {
 
 export default function DiscoveryPanel({
   cityCatalog,
-  activeCity,
   activeCityData,
   activeCategory,
   categories,
@@ -75,11 +73,19 @@ export default function DiscoveryPanel({
         })()
       : null;
 
-  const sheetSummary = activeOutlet
-    ? `${activeOutlet.name} · ${activeOutlet.neighborhood}`
+  const isLoadingCatalog = !cityCatalog.length && !dataError;
+
+  const sheetContext = activeOutlet
+    ? `#${activeIndex + 1} of ${visibleOutlets.length}, ${activeOutlet.neighborhood}`
     : activeLabel
-      ? `${activeLabel} · ${visibleOutlets.length} ${visibleOutlets.length === 1 ? "spot" : "spots"}`
-      : `${cityCatalog.length} cities · ${totalOutlets} hidden spots`;
+      ? `${visibleOutlets.length} ${visibleOutlets.length === 1 ? "spot" : "spots"}`
+      : isLoadingCatalog
+        ? "Loading atlas"
+        : `${cityCatalog.length} cities, ${totalOutlets} spots`;
+
+  const sheetSummary = activeOutlet
+    ? activeOutlet.name
+    : activeLabel || (isLoadingCatalog ? "Loading curated cities..." : "All India");
 
   const sheetRef = useRef(null);
   const dragStartRef = useRef(null);
@@ -181,6 +187,10 @@ export default function DiscoveryPanel({
       }
     : undefined;
 
+  const sortedCities = [...cityCatalog].sort(
+    (left, right) => right.count - left.count || left.name.localeCompare(right.name)
+  );
+
   return (
     <aside
       ref={sheetRef}
@@ -208,9 +218,7 @@ export default function DiscoveryPanel({
             className="sheet-summary-title"
             onClick={cycleSheetState}
           >
-            <span className="sheet-summary-eyebrow">
-              {activeOutlet ? `#${activeIndex + 1} of ${visibleOutlets.length}` : "OnSpot Explorer"}
-            </span>
+            <span className="sheet-summary-eyebrow">{sheetContext}</span>
             <strong>{sheetSummary}</strong>
           </button>
           <div className="sheet-summary-actions">
@@ -251,12 +259,16 @@ export default function DiscoveryPanel({
         <div className="explorer-body">
           <div className="explorer-head">
             <div>
-              <p className="card-kicker">
-                {activeLabel ? `${activeLabel} · ${visibleOutlets.length} spots` : `${totalOutlets} curated spots`}
-              </p>
               <h1 className="explorer-title">
                 {activeLabel ? `Hidden bites in ${activeLabel}` : "Explore curated cities"}
               </h1>
+              <p className="explorer-subtitle">
+                {activeLabel
+                  ? `${visibleOutlets.length} ${visibleOutlets.length === 1 ? "spot" : "spots"}, sorted by ${locationText}`
+                  : isLoadingCatalog
+                    ? "Loading cities across India..."
+                    : `${totalOutlets} vetted spots across ${cityCatalog.length} cities`}
+              </p>
             </div>
             {(isCitySelected || hasSearchWithoutData) && (
               <button type="button" className="text-reset-btn" onClick={onReset}>
@@ -266,23 +278,6 @@ export default function DiscoveryPanel({
           </div>
 
           {dataError && <p className="card-warning">{dataError}</p>}
-
-          <div className="filter-section">
-            <p className="filter-section__label">Cities</p>
-            <div className="pill-scroll-row">
-              {cityCatalog.map(city => (
-                <button
-                  key={city.id}
-                  type="button"
-                  className={`filter-pill ${activeCity === city.id ? "filter-pill--amber" : ""}`}
-                  onClick={() => onExploreCity(city)}
-                >
-                  {city.name}
-                  <span className="filter-pill__count">{city.count}</span>
-                </button>
-              ))}
-            </div>
-          </div>
 
           {isCitySelected && (
             <div className="filter-section">
@@ -323,15 +318,11 @@ export default function DiscoveryPanel({
           {isCitySelected ? (
             isLoadingCity ? (
               <div className="empty-card-state">
-                <p className="card-kicker">Loading spots</p>
+                <h2>Loading spots</h2>
                 <p>Fetching recommendations for {activeCityData.name}...</p>
               </div>
             ) : visibleOutlets.length ? (
               <div className="shortlist-block">
-                <div className="shortlist-block__head">
-                  <span>Shortlist</span>
-                  <span>Sorted by {locationText}</span>
-                </div>
                 <div className="shortlist-rows">
                   {visibleOutlets.map((outlet, index) => {
                     const theme = getCategoryTheme(outlet.category);
@@ -343,12 +334,13 @@ export default function DiscoveryPanel({
                         onClick={() => onFocusOutlet(outlet)}
                       >
                         <span className="shortlist-row__rank">
-                          {String(index + 1).padStart(2, "0")}
+                          {index + 1}
                         </span>
                         <span className="shortlist-row__main">
                           <span className="shortlist-row__title">{outlet.name}</span>
                           <span className="shortlist-row__sub">
-                            {outlet.neighborhood} · {outlet.bestItem}
+                            <span className="shortlist-row__hood">{outlet.neighborhood}</span>
+                            <span className="shortlist-row__order">{outlet.bestItem}</span>
                           </span>
                         </span>
                         <span className="shortlist-row__right">
@@ -369,27 +361,54 @@ export default function DiscoveryPanel({
               </div>
             ) : (
               <EmptyState
-                eyebrow="No spots match"
-                title="No spots match this filter."
-                description="Try clearing the category or tag filter, or add a hidden favourite."
+                title="No spots match this filter"
+                description="Try clearing the category or tag filter, or suggest a local favourite."
                 actionLabel="+ Add a Spot"
                 onAction={onOpenAddSpot}
               />
             )
           ) : hasSearchWithoutData ? (
             <EmptyState
-              eyebrow="No city data yet"
-              title={`No curated spots in ${searchedArea.city} yet.`}
-              description="The map found the city, but there are no approved spots here yet. Know a local favourite?"
+              title={`No curated spots in ${searchedArea.city} yet`}
+              description="The map found this area, but no approved spots are listed here yet. Know a quiet favourite?"
               actionLabel="+ Add a Spot"
               onAction={onOpenAddSpot}
             />
-          ) : (
+          ) : isLoadingCatalog ? (
             <EmptyState
-              eyebrow="Select a city"
-              title="Pick a city pill above or click a cluster on the map."
-              description="Discover low-key cafes, bakeries, and comfort-food spots loved by locals."
+              title="Loading the atlas"
+              description="Fetching curated cities and local recommendations..."
             />
+          ) : (
+            <div className="city-list-rows">
+              {sortedCities.map(city => (
+                <button
+                  key={city.id}
+                  type="button"
+                  className="city-row"
+                  onClick={() => onExploreCity(city)}
+                >
+                  <span className="city-row__name">{city.name}</span>
+                  <span className="city-row__meta">
+                    <span>
+                      {city.count} {city.count === 1 ? "spot" : "spots"}
+                    </span>
+                    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <path
+                        d="M6 3.5L10.5 8L6 12.5"
+                        stroke="currentColor"
+                        strokeWidth="1.75"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </span>
+                </button>
+              ))}
+              <p className="explorer-hint">
+                Pick a city, tap a cluster on the map, or use Surprise me to jump straight to a spot.
+              </p>
+            </div>
           )}
         </div>
       )}
