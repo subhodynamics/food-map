@@ -1,14 +1,53 @@
-import { useState } from "react";
-
 import { getCategoryIconSvg, getCategoryTheme } from "../../constants/categories";
 import { formatDistance } from "../../utils/distance";
 import { getGoogleMapsDirectionsUrl } from "../../utils/maps";
 
-const PRICE_TIER_META = {
-  "₹": { label: "Budget-friendly", percent: 34 },
-  "₹₹": { label: "Moderate", percent: 67 },
-  "₹₹₹": { label: "Treat spot", percent: 100 }
+const PRICE_TIER_LABELS = {
+  "₹": "Budget",
+  "₹₹": "Moderate",
+  "₹₹₹": "Treat"
 };
+
+function ChevronLeftIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="M10 3.5L5.5 8L10 12.5"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function ChevronRightIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="M6 3.5L10.5 8L6 12.5"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function DirectionsPinIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="M13.5 2.5L7.5 14L6 9L1 7.5L13.5 2.5Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
 export default function SpotDetailCard({
   outlet,
@@ -19,117 +58,35 @@ export default function SpotDetailCard({
   onSelectOutlet,
   onBackToList
 }) {
-  const [slideIndex, setSlideIndex] = useState(0);
-
   const theme = getCategoryTheme(outlet.category);
-  const priceMeta = PRICE_TIER_META[outlet.priceRange] || {
-    label: outlet.priceRange || "Moderate",
-    percent: 60
-  };
+  const priceLabel = PRICE_TIER_LABELS[outlet.priceRange] || outlet.priceRange;
   const distanceText = formatDistance(outlet.distanceKm, outlet.distanceReferenceLabel);
-
-  const slides = [
-    {
-      eyebrow: `${outlet.neighborhood} · ${outlet.category}`,
-      headline: outlet.name,
-      subline: outlet.vibe
-    },
-    {
-      eyebrow: "What to order",
-      headline: outlet.bestItem,
-      subline: outlet.knownFor
-    },
-    {
-      eyebrow: "Local consensus",
-      headline: `Curated by ${outlet.curatedBy}`,
-      subline: `Verified ${outlet.lastVerified} · ${outlet.priceRange}`
-    }
-  ];
-
-  const activeSlide = slides[slideIndex];
-
-  function handlePrevSlide() {
-    setSlideIndex(prev => (prev === 0 ? slides.length - 1 : prev - 1));
-  }
-
-  function handleNextSlide() {
-    setSlideIndex(prev => (prev + 1) % slides.length);
-  }
 
   return (
     <div className="spot-detail">
-      <div
-        className="spot-detail__hero"
-        style={{ background: theme.heroGradient }}
-      >
-        <div className="spot-detail__hero-pattern" aria-hidden="true" />
+      <div className="spot-detail__header-bar">
+        <button
+          type="button"
+          className="spot-header-back"
+          onClick={onBackToList}
+          aria-label="Back to shortlist"
+        >
+          <ChevronLeftIcon />
+          <span>All spots</span>
+        </button>
 
-        <div className="spot-detail__hero-top">
+        <div className="spot-header-right">
+          <span className="spot-header-rank">
+            #{spotIndex + 1} of {totalSpots}
+          </span>
           <button
             type="button"
-            className="hero-pill-btn"
-            onClick={onBackToList}
-            aria-label="Back to shortlist"
-          >
-            ← All spots
-          </button>
-          <button
-            type="button"
-            className="hero-close-btn"
+            className="spot-header-close"
             onClick={onBackToList}
             aria-label="Close spot details"
           >
             ×
           </button>
-        </div>
-
-        <div className="spot-detail__hero-center">
-          <span
-            className="spot-detail__hero-emblem"
-            dangerouslySetInnerHTML={{
-              __html: getCategoryIconSvg(outlet.category, 26)
-            }}
-          />
-          <p className="spot-detail__hero-eyebrow">{activeSlide.eyebrow}</p>
-          <p className="spot-detail__hero-headline">{activeSlide.headline}</p>
-          <p className="spot-detail__hero-subline">{activeSlide.subline}</p>
-        </div>
-
-        <button
-          type="button"
-          className="hero-nav-btn hero-nav-btn--left"
-          onClick={handlePrevSlide}
-          aria-label="Previous highlight"
-        >
-          ‹
-        </button>
-        <button
-          type="button"
-          className="hero-nav-btn hero-nav-btn--right"
-          onClick={handleNextSlide}
-          aria-label="Next highlight"
-        >
-          ›
-        </button>
-
-        <div className="spot-detail__hero-bottom">
-          <span className="rank-amber-pill">
-            #{spotIndex + 1} of {totalSpots}
-          </span>
-
-          <div className="hero-dots" role="tablist" aria-label="Spot highlights">
-            {slides.map((slide, idx) => (
-              <button
-                key={slide.eyebrow}
-                type="button"
-                role="tab"
-                aria-selected={slideIndex === idx}
-                aria-label={`Highlight ${idx + 1}`}
-                className={`hero-dot ${slideIndex === idx ? "hero-dot--active" : ""}`}
-                onClick={() => setSlideIndex(idx)}
-              />
-            ))}
-          </div>
         </div>
       </div>
 
@@ -137,50 +94,49 @@ export default function SpotDetailCard({
         <div className="spot-detail__badges">
           <span className="cream-pill">{outlet.city}</span>
           <span
-            className="cream-pill"
+            className="cream-pill spot-cat-pill"
             style={{ background: theme.badgeBg, color: theme.badgeText }}
           >
-            {outlet.category}
+            <span
+              className="spot-cat-pill__icon"
+              dangerouslySetInnerHTML={{
+                __html: getCategoryIconSvg(outlet.category, 12)
+              }}
+            />
+            <span>{outlet.category}</span>
           </span>
+          {outlet.priceRange && (
+            <span className="spot-price-pill">
+              {outlet.priceRange} {priceLabel ? `(${priceLabel})` : ""}
+            </span>
+          )}
         </div>
 
         <h1 className="spot-detail__title">{outlet.name}</h1>
+
         <p className="spot-detail__subtitle">
-          {outlet.neighborhood}
-          {distanceText ? ` · ${distanceText}` : ""}
+          <span>{outlet.neighborhood}</span>
+          {distanceText && <span className="spot-detail__distance">{distanceText}</span>}
         </p>
 
         <p className="spot-detail__story">{outlet.whyUnderrated}</p>
 
-        <div className="meter-block">
-          <div className="meter-block__head">
-            <span>Price tier</span>
-            <strong>
-              {outlet.priceRange} · {priceMeta.label}
-            </strong>
-          </div>
-          <div className="meter-track" aria-hidden="true">
-            <div
-              className="meter-fill"
-              style={{ width: `${priceMeta.percent}%` }}
-            />
-          </div>
+        <div className="spot-order-callout">
+          <span className="spot-order-callout__label">Order this</span>
+          <strong className="spot-order-callout__value">{outlet.bestItem}</strong>
         </div>
 
         <a
-          className="spot-detail__external-link"
-          href={getGoogleMapsDirectionsUrl(outlet.lat, outlet.lng)}
+          className="spot-detail__directions-btn"
+          href={getGoogleMapsDirectionsUrl(outlet)}
           target="_blank"
           rel="noreferrer"
         >
-          Directions on Google Maps ↗
+          <DirectionsPinIcon />
+          <span>Directions on Google Maps</span>
         </a>
 
         <dl className="spot-meta-table">
-          <div className="spot-meta-row">
-            <dt>Best order</dt>
-            <dd>{outlet.bestItem}</dd>
-          </div>
           <div className="spot-meta-row">
             <dt>Known for</dt>
             <dd>{outlet.knownFor}</dd>
@@ -218,7 +174,10 @@ export default function SpotDetailCard({
             onClick={() => prevOutlet && onSelectOutlet(prevOutlet)}
             disabled={!prevOutlet}
           >
-            ← #{prevOutlet?.rank} {prevOutlet?.name}
+            <ChevronLeftIcon />
+            <span className="footer-nav-btn__label">
+              #{prevOutlet?.rank} {prevOutlet?.name}
+            </span>
           </button>
           <button
             type="button"
@@ -226,7 +185,10 @@ export default function SpotDetailCard({
             onClick={() => nextOutlet && onSelectOutlet(nextOutlet)}
             disabled={!nextOutlet}
           >
-            #{nextOutlet?.rank} {nextOutlet?.name} →
+            <span className="footer-nav-btn__label">
+              #{nextOutlet?.rank} {nextOutlet?.name}
+            </span>
+            <ChevronRightIcon />
           </button>
         </div>
       )}
