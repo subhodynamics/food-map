@@ -161,7 +161,7 @@ export default function MapSearch({
         <input
           ref={inputRef}
           type="text"
-          placeholder="Search places"
+          placeholder="Search cities, neighborhoods, or spots..."
           value={searchText}
           onFocus={() => setIsOpen(true)}
           onChange={event => {
@@ -189,7 +189,20 @@ export default function MapSearch({
             }}
             aria-label="Clear search"
           >
-            ×
+            <svg
+              viewBox="0 0 24 24"
+              width="13"
+              height="13"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
           </button>
         )}
       </form>

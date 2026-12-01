@@ -1,14 +1,12 @@
 import { useRef, useState } from "react";
 
-import { getCategoryTheme } from "../../constants/categories";
 import { GEOLOCATION_STATUS } from "../../constants/explorer";
 import { formatDistance } from "../../utils/distance";
 import SpotDetailCard from "./SpotDetailCard";
 
-function EmptyState({ eyebrow, title, description, actionLabel, onAction }) {
+function EmptyState({ title, description, actionLabel, onAction }) {
   return (
     <div className="empty-card-state">
-      <p className="card-kicker">{eyebrow}</p>
       <h2>{title}</h2>
       <p>{description}</p>
       {actionLabel && onAction && (
@@ -22,7 +20,6 @@ function EmptyState({ eyebrow, title, description, actionLabel, onAction }) {
 
 export default function DiscoveryPanel({
   cityCatalog,
-  activeCity,
   activeCityData,
   activeCategory,
   categories,
@@ -209,7 +206,7 @@ export default function DiscoveryPanel({
             onClick={cycleSheetState}
           >
             <span className="sheet-summary-eyebrow">
-              {activeOutlet ? `#${activeIndex + 1} of ${visibleOutlets.length}` : "OnSpot Explorer"}
+              {activeOutlet ? `${activeIndex + 1} of ${visibleOutlets.length}` : "OnSpot"}
             </span>
             <strong>{sheetSummary}</strong>
           </button>
@@ -251,12 +248,14 @@ export default function DiscoveryPanel({
         <div className="explorer-body">
           <div className="explorer-head">
             <div>
-              <p className="card-kicker">
-                {activeLabel ? `${activeLabel} · ${visibleOutlets.length} spots` : `${totalOutlets} curated spots`}
-              </p>
               <h1 className="explorer-title">
-                {activeLabel ? `Hidden bites in ${activeLabel}` : "Explore curated cities"}
+                {activeLabel ? activeLabel : "All cities"}
               </h1>
+              <p className="explorer-subtitle">
+                {activeLabel
+                  ? `${visibleOutlets.length} ${visibleOutlets.length === 1 ? "spot" : "spots"} · Sorted by ${locationText}`
+                  : `${totalOutlets} curated spots across ${cityCatalog.length} cities`}
+              </p>
             </div>
             {(isCitySelected || hasSearchWithoutData) && (
               <button type="button" className="text-reset-btn" onClick={onReset}>
@@ -267,27 +266,9 @@ export default function DiscoveryPanel({
 
           {dataError && <p className="card-warning">{dataError}</p>}
 
-          <div className="filter-section">
-            <p className="filter-section__label">Cities</p>
-            <div className="pill-scroll-row">
-              {cityCatalog.map(city => (
-                <button
-                  key={city.id}
-                  type="button"
-                  className={`filter-pill ${activeCity === city.id ? "filter-pill--amber" : ""}`}
-                  onClick={() => onExploreCity(city)}
-                >
-                  {city.name}
-                  <span className="filter-pill__count">{city.count}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
           {isCitySelected && (
             <div className="filter-section">
-              <p className="filter-section__label">Categories</p>
-              <div className="pill-scroll-row">
+              <div className="pill-scroll-row" role="group" aria-label="Categories">
                 {categories.map(category => (
                   <button
                     key={category}
@@ -304,13 +285,12 @@ export default function DiscoveryPanel({
 
           {isCitySelected && quickFilters.length > 0 && (
             <div className="filter-section">
-              <p className="filter-section__label">Vibe & tags</p>
-              <div className="pill-scroll-row">
+              <div className="pill-scroll-row" role="group" aria-label="Vibe and tags">
                 {quickFilters.map(tag => (
                   <button
                     key={tag}
                     type="button"
-                    className={`filter-pill filter-pill--soft ${activeTag === tag ? "filter-pill--dark" : ""}`}
+                    className={`filter-pill filter-pill--soft ${activeTag === tag ? "filter-pill--accent" : ""}`}
                     onClick={() => onSelectTag(tag)}
                   >
                     {tag}
@@ -323,73 +303,84 @@ export default function DiscoveryPanel({
           {isCitySelected ? (
             isLoadingCity ? (
               <div className="empty-card-state">
-                <p className="card-kicker">Loading spots</p>
+                <h2>Loading spots</h2>
                 <p>Fetching recommendations for {activeCityData.name}...</p>
               </div>
             ) : visibleOutlets.length ? (
               <div className="shortlist-block">
-                <div className="shortlist-block__head">
-                  <span>Shortlist</span>
-                  <span>Sorted by {locationText}</span>
-                </div>
                 <div className="shortlist-rows">
-                  {visibleOutlets.map((outlet, index) => {
-                    const theme = getCategoryTheme(outlet.category);
-                    return (
-                      <button
-                        key={outlet.id}
-                        type="button"
-                        className="shortlist-row"
-                        onClick={() => onFocusOutlet(outlet)}
-                      >
-                        <span className="shortlist-row__rank">
-                          {String(index + 1).padStart(2, "0")}
+                  {visibleOutlets.map(outlet => (
+                    <button
+                      key={outlet.id}
+                      type="button"
+                      className="shortlist-row"
+                      onClick={() => onFocusOutlet(outlet)}
+                    >
+                      <span className="shortlist-row__main">
+                        <span className="shortlist-row__title">{outlet.name}</span>
+                        <span className="shortlist-row__sub">
+                          {outlet.neighborhood} · {outlet.bestItem}
                         </span>
-                        <span className="shortlist-row__main">
-                          <span className="shortlist-row__title">{outlet.name}</span>
-                          <span className="shortlist-row__sub">
-                            {outlet.neighborhood} · {outlet.bestItem}
-                          </span>
+                      </span>
+                      <span className="shortlist-row__right">
+                        <span className="shortlist-row__cat">{outlet.category}</span>
+                        <span className="shortlist-row__dist">
+                          {formatDistance(outlet.distanceKm, outlet.distanceReferenceLabel)}
                         </span>
-                        <span className="shortlist-row__right">
-                          <span
-                            className="shortlist-row__cat"
-                            style={{ background: theme.badgeBg, color: theme.badgeText }}
-                          >
-                            {outlet.category}
-                          </span>
-                          <span className="shortlist-row__dist">
-                            {formatDistance(outlet.distanceKm, outlet.distanceReferenceLabel)}
-                          </span>
-                        </span>
-                      </button>
-                    );
-                  })}
+                      </span>
+                    </button>
+                  ))}
                 </div>
               </div>
             ) : (
               <EmptyState
-                eyebrow="No spots match"
                 title="No spots match this filter."
                 description="Try clearing the category or tag filter, or add a hidden favourite."
-                actionLabel="+ Add a Spot"
+                actionLabel="Add a spot"
                 onAction={onOpenAddSpot}
               />
             )
           ) : hasSearchWithoutData ? (
             <EmptyState
-              eyebrow="No city data yet"
               title={`No curated spots in ${searchedArea.city} yet.`}
-              description="The map found the city, but there are no approved spots here yet. Know a local favourite?"
-              actionLabel="+ Add a Spot"
+              description="The map found the area, but there are no approved spots here yet. Know a local favourite?"
+              actionLabel="Add a spot"
               onAction={onOpenAddSpot}
             />
           ) : (
-            <EmptyState
-              eyebrow="Select a city"
-              title="Pick a city pill above or click a cluster on the map."
-              description="Discover low-key cafes, bakeries, and comfort-food spots loved by locals."
-            />
+            <div className="city-directory">
+              <p className="city-directory__intro">
+                Neighborhood cafes, bakeries, and local kitchens worth going out of your way for.
+              </p>
+              <div className="city-directory__list">
+                {cityCatalog.map(city => (
+                  <button
+                    key={city.id}
+                    type="button"
+                    className="city-directory__row"
+                    onClick={() => onExploreCity(city)}
+                  >
+                    <span className="city-directory__name">{city.name}</span>
+                    <span className="city-directory__meta">
+                      <span>{city.count} spots</span>
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="14"
+                        height="14"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="m9 18 6-6-6-6" />
+                      </svg>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
           )}
         </div>
       )}

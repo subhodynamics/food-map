@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import AddSpotModal from "./components/AddSpotModal";
+import LaunchSplash from "./components/LaunchSplash";
 import DiscoveryPanel from "./components/panel/DiscoveryPanel";
 import MapSearch from "./components/MapSearch";
 import OnSpotLogo from "./components/OnSpotLogo";
@@ -9,40 +10,71 @@ import {
   CATEGORY_ALL_LABEL,
   DEFAULT_VIEWPORT
 } from "./constants/explorer";
-import { outlets as localOutlets } from "./data/outlets";
 import { useCurrentLocation } from "./hooks/useCurrentLocation";
 import { useExplorerData } from "./hooks/useExplorerData";
 import { useOutlets } from "./hooks/useOutlets";
+import { usePersistedExplorerState } from "./hooks/usePersistedExplorerState";
 import { fetchOutletsByCity } from "./services/outletsService";
 import "./styles/map.css";
-import { buildCityCatalog, normalizeCityName } from "./utils/city";
-
-const INITIAL_LOCAL_CITY = (() => {
-  const { cityCatalog } = buildCityCatalog(localOutlets);
-  return (
-    cityCatalog.find(city => city.id === "bengaluru") ||
-    cityCatalog[0] ||
-    null
-  );
-})();
+import { normalizeCityName } from "./utils/city";
+import {
+  playClickSound,
+  playSurpriseSound,
+  unlockAudio
+} from "./utils/sounds";
 
 export default function App() {
   const { user, locationState } = useCurrentLocation();
-  const [activeOutletId, setActiveOutletId] = useState(null);
-  const [hasDismissedSpot, setHasDismissedSpot] = useState(false);
-  const [activeCity, setActiveCity] = useState(
-    () => INITIAL_LOCAL_CITY?.id || null
-  );
-  const [activeCategory, setActiveCategory] = useState(CATEGORY_ALL_LABEL);
-  const [activeTag, setActiveTag] = useState(null);
-  const [searchedArea, setSearchedArea] = useState(null);
-  const [customViewport, setCustomViewport] = useState(() =>
-    INITIAL_LOCAL_CITY
-      ? { center: INITIAL_LOCAL_CITY.center, zoom: 12.6 }
-      : DEFAULT_VIEWPORT
-  );
+  const {
+    activeOutletId,
+    setActiveOutletId,
+    hasDismissedSpot,
+    setHasDismissedSpot,
+    activeCity,
+    setActiveCity,
+    activeCategory,
+    setActiveCategory,
+    activeTag,
+    setActiveTag,
+    searchedArea,
+    setSearchedArea,
+    customViewport,
+    setCustomViewport,
+    handleCameraChange
+  } = usePersistedExplorerState();
   const [sheetState, setSheetState] = useState("half");
   const [isAddSpotOpen, setIsAddSpotOpen] = useState(false);
+  const [hasLaunched, setHasLaunched] = useState(false);
+
+  const handleSplashComplete = useCallback(() => {
+    setHasLaunched(true);
+  }, []);
+
+  useEffect(() => {
+    function handleFirstUnlock() {
+      unlockAudio();
+    }
+
+    function handleGlobalButtonClick(event) {
+      unlockAudio();
+      const target = event.target?.closest?.("button, a[href]");
+      if (!target || target.disabled) {
+        return;
+      }
+      if (target.classList.contains("surprise-btn")) {
+        playSurpriseSound();
+        return;
+      }
+      playClickSound();
+    }
+
+    window.addEventListener("pointerdown", handleFirstUnlock, { passive: true });
+    document.addEventListener("click", handleGlobalButtonClick, true);
+    return () => {
+      window.removeEventListener("pointerdown", handleFirstUnlock);
+      document.removeEventListener("click", handleGlobalButtonClick, true);
+    };
+  }, []);
 
   const {
     cityCatalog,
@@ -251,7 +283,8 @@ export default function App() {
   }
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${hasLaunched ? "app-shell--ready" : ""}`}>
+      {!hasLaunched && <LaunchSplash onComplete={handleSplashComplete} />}
       <main className="map-stage">
         <FoodMap
           viewport={viewport}
@@ -263,6 +296,7 @@ export default function App() {
           onSelectOutlet={focusOutlet}
           onSelectCity={exploreCity}
           onClearSelection={dismissActiveOutlet}
+          onCameraChange={handleCameraChange}
         />
 
         <header className="top-overlay">
