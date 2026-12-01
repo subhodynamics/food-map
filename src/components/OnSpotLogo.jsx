@@ -10,13 +10,9 @@ export function OnSpotMark({ size = 28 }) {
     >
       <path
         d="M32 6C19.85 6 10 15.85 10 28c0 14.84 17.8 29.68 20.32 31.7a2.8 2.8 0 0 0 3.36 0C36.2 57.68 54 42.84 54 28 54 15.85 44.15 6 32 6Z"
-        fill="#f0b829"
-        stroke="#18181b"
-        strokeWidth="2.8"
-        strokeLinejoin="round"
+        fill="#d93b2b"
       />
-      <circle cx="32" cy="27.5" r="8.4" fill="#18181b" />
-      <circle cx="32" cy="27.5" r="3.4" fill="#ffffff" />
+      <circle cx="32" cy="27.5" r="7.5" fill="#ffffff" />
     </svg>
   );
 }

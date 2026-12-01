@@ -105,7 +105,7 @@ export default function AddSpotModal({
       "bottom-right"
     );
 
-    const marker = new Marker({ color: "#eab308", draggable: true })
+    const marker = new Marker({ color: "#d93b2b", draggable: true })
       .setLngLat([startLng, startLat])
       .addTo(map);
 
@@ -273,7 +273,7 @@ export default function AddSpotModal({
         <div className="add-spot-modal__head">
           <div>
             <h2 id="add-spot-title">Add a hidden spot to OnSpot</h2>
-            <p className="add-spot-modal__sub">
+            <p className="modal-subtitle">
               Account-free community curation. Spots are reviewed before going live.
             </p>
           </div>
@@ -283,7 +283,20 @@ export default function AddSpotModal({
             onClick={onClose}
             aria-label="Close modal"
           >
-            ×
+            <svg
+              viewBox="0 0 24 24"
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
           </button>
         </div>
 
@@ -296,7 +309,7 @@ export default function AddSpotModal({
 
         {submittedSpot ? (
           <div className="modal-success">
-            <h3>Thanks! {submittedSpot.name} is in the queue.</h3>
+            <h3>Thanks! {submittedSpot.name} is in the review queue.</h3>
             <p>
               To keep OnSpot free of spam and misplaced pins, new spots in{" "}
               <strong>{submittedSpot.city}</strong> go live as soon as they are

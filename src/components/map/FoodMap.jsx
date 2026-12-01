@@ -21,11 +21,6 @@ import { isSoundEnabled, setSoundEnabled } from "../../utils/sounds";
 
 const MAP_STYLES = [
   {
-    id: "liberty",
-    label: "Atlas",
-    url: "https://tiles.openfreemap.org/styles/liberty"
-  },
-  {
     id: "voyager",
     label: "Crisp",
     url: "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json"
@@ -34,6 +29,11 @@ const MAP_STYLES = [
     id: "positron",
     label: "Minimal",
     url: "https://tiles.openfreemap.org/styles/positron"
+  },
+  {
+    id: "liberty",
+    label: "Atlas",
+    url: "https://tiles.openfreemap.org/styles/liberty"
   },
   {
     id: "night",
@@ -67,7 +67,7 @@ function getDesktopMapPadding() {
     return { top: 72, bottom: 32, left: 32, right: 32 };
   }
   if (window.innerWidth > 960) {
-    return { top: 76, bottom: 36, left: 360, right: 48 };
+    return { top: 76, bottom: 36, left: 376, right: 48 };
   }
   return { top: 112, bottom: 220, left: 24, right: 24 };
 }
@@ -81,7 +81,8 @@ export default function FoodMap({
   activeOutletId,
   onSelectOutlet,
   onSelectCity,
-  onClearSelection
+  onClearSelection,
+  onCameraChange
 }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
@@ -93,6 +94,7 @@ export default function FoodMap({
   const onSelectOutletRef = useRef(onSelectOutlet);
   const onSelectCityRef = useRef(onSelectCity);
   const onClearSelectionRef = useRef(onClearSelection);
+  const onCameraChangeRef = useRef(onCameraChange);
   const mapInfoRef = useRef(null);
   const [activeStyleId, setActiveStyleId] = useState(MAP_STYLES[0].id);
   const [isLayerMenuOpen, setIsLayerMenuOpen] = useState(false);
@@ -107,6 +109,7 @@ export default function FoodMap({
   onSelectOutletRef.current = onSelectOutlet;
   onSelectCityRef.current = onSelectCity;
   onClearSelectionRef.current = onClearSelection;
+  onCameraChangeRef.current = onCameraChange;
 
   useEffect(() => {
     if (!containerRef.current) {
@@ -134,6 +137,14 @@ export default function FoodMap({
 
     map.on("click", () => {
       setIsLayerMenuOpen(false);
+    });
+
+    map.on("moveend", () => {
+      const center = map.getCenter();
+      onCameraChangeRef.current?.({
+        center: [Number(center.lat.toFixed(6)), Number(center.lng.toFixed(6))],
+        zoom: Number(map.getZoom().toFixed(2))
+      });
     });
 
     map.on("error", event => {
@@ -396,7 +407,21 @@ export default function FoodMap({
             aria-expanded={isLayerMenuOpen}
             title="Map style"
           >
-            i
+            <svg
+              viewBox="0 0 24 24"
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <polygon points="12 2 2 7 12 12 22 7 12 2" />
+              <polyline points="2 17 12 22 22 17" />
+              <polyline points="2 12 12 17 22 12" />
+            </svg>
           </button>
         </div>
       </div>

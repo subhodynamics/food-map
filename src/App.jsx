@@ -15,6 +15,7 @@ import { outlets as localOutlets } from "./data/outlets";
 import { useCurrentLocation } from "./hooks/useCurrentLocation";
 import { useExplorerData } from "./hooks/useExplorerData";
 import { useOutlets } from "./hooks/useOutlets";
+import { usePersistedExplorerState } from "./hooks/usePersistedExplorerState";
 import { fetchOutletsByCity } from "./services/outletsService";
 import "./styles/map.css";
 import { normalizeCityName } from "./utils/city";
@@ -26,13 +27,23 @@ import {
 
 export default function App() {
   const { user, locationState } = useCurrentLocation();
-  const [activeOutletId, setActiveOutletId] = useState(null);
-  const [hasDismissedSpot, setHasDismissedSpot] = useState(true);
-  const [activeCity, setActiveCity] = useState(null);
-  const [activeCategory, setActiveCategory] = useState(CATEGORY_ALL_LABEL);
-  const [activeTag, setActiveTag] = useState(null);
-  const [searchedArea, setSearchedArea] = useState(null);
-  const [customViewport, setCustomViewport] = useState(null);
+  const {
+    activeOutletId,
+    setActiveOutletId,
+    hasDismissedSpot,
+    setHasDismissedSpot,
+    activeCity,
+    setActiveCity,
+    activeCategory,
+    setActiveCategory,
+    activeTag,
+    setActiveTag,
+    searchedArea,
+    setSearchedArea,
+    customViewport,
+    setCustomViewport,
+    handleCameraChange
+  } = usePersistedExplorerState();
   const [sheetState, setSheetState] = useState("half");
   const [isAddSpotOpen, setIsAddSpotOpen] = useState(false);
   const [hasLaunched, setHasLaunched] = useState(false);
@@ -276,7 +287,7 @@ export default function App() {
 
   return (
     <div className={`app-shell ${hasLaunched ? "app-shell--ready" : ""}`}>
-      <LaunchSplash onComplete={handleSplashComplete} />
+      {!hasLaunched && <LaunchSplash onComplete={handleSplashComplete} />}
       <main className="map-stage">
         <FoodMap
           viewport={viewport}
@@ -288,6 +299,7 @@ export default function App() {
           onSelectOutlet={focusOutlet}
           onSelectCity={exploreCity}
           onClearSelection={dismissActiveOutlet}
+          onCameraChange={handleCameraChange}
         />
 
         <header className="top-overlay">
