@@ -66,7 +66,7 @@ export default function SpotDetailCard({
 
         <a
           className="directions-btn"
-          href={getGoogleMapsDirectionsUrl(outlet.lat, outlet.lng)}
+          href={getGoogleMapsDirectionsUrl(outlet)}
           target="_blank"
           rel="noreferrer"
         >

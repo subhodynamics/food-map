@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Analytics } from "@vercel/analytics/react";
 
 import AddSpotModal from "./components/AddSpotModal";
 import LaunchSplash from "./components/LaunchSplash";
@@ -10,6 +11,7 @@ import {
   CATEGORY_ALL_LABEL,
   DEFAULT_VIEWPORT
 } from "./constants/explorer";
+import { outlets as localOutlets } from "./data/outlets";
 import { useCurrentLocation } from "./hooks/useCurrentLocation";
 import { useExplorerData } from "./hooks/useExplorerData";
 import { useOutlets } from "./hooks/useOutlets";
@@ -158,7 +160,8 @@ export default function App() {
 
   const searchableOutlets = useMemo(() => {
     const byId = new Map();
-    for (const item of allSpots) {
+    const baseSpots = allSpots.length ? allSpots : localOutlets;
+    for (const item of baseSpots) {
       byId.set(item.id, item);
     }
     for (const item of cityOutlets) {
@@ -368,7 +371,6 @@ export default function App() {
 
         <DiscoveryPanel
           cityCatalog={cityCatalog}
-          activeCity={activeCity}
           activeCityData={activeCityData}
           activeCategory={activeCategory}
           categories={categories}
@@ -412,6 +414,7 @@ export default function App() {
         isLiveBackend={isLiveBackend}
         onClose={() => setIsAddSpotOpen(false)}
       />
+      <Analytics />
     </div>
   );
 }

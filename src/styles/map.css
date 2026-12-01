@@ -403,9 +403,21 @@ textarea:focus-visible {
 }
 
 .search-dropdown__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 0.75rem;
   color: var(--ink-muted);
   flex-shrink: 0;
+}
+
+.search-dropdown__cat {
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  color: var(--ink-soft);
+  font-size: 0.69rem;
+  font-weight: 600;
 }
 
 .search-dropdown__error {
@@ -1099,14 +1111,25 @@ textarea:focus-visible {
   color: #ffffff;
 }
 
+.map-info-btn--muted {
+  color: var(--ink-muted);
+}
+
+.map-bottom-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .map-style-popover {
   padding: 10px;
+  max-width: calc(100vw - 20px);
   border-radius: var(--radius-md);
   background: var(--surface);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-md);
   display: grid;
-  gap: 7px;
+  gap: 8px;
   animation: cardFadeIn 0.14s ease both;
 }
 
@@ -1122,6 +1145,18 @@ textarea:focus-visible {
 .map-style-options {
   display: flex;
   gap: 4px;
+}
+
+.map-sound-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 7px;
+  border-top: 1px solid var(--border);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ink-soft);
 }
 
 .map-style-pill {

@@ -135,7 +135,12 @@ export default function AddSpotModal({
     mapRef.current = map;
     markerRef.current = marker;
 
+    const resizeFrame = window.requestAnimationFrame(() => {
+      map.resize();
+    });
+
     return () => {
+      window.cancelAnimationFrame(resizeFrame);
       marker.remove();
       map.remove();
       markerRef.current = null;
@@ -269,7 +274,7 @@ export default function AddSpotModal({
           <div>
             <h2 id="add-spot-title">Add a hidden spot to OnSpot</h2>
             <p className="modal-subtitle">
-              Share a low-key local favourite for community review.
+              Account-free community curation. Spots are reviewed before going live.
             </p>
           </div>
           <button

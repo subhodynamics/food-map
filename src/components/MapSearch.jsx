@@ -16,14 +16,14 @@ export default function MapSearch({
   const [error, setError] = useState("");
 
   useEffect(() => {
-    function handleOutsideClick(event) {
+    function handleOutsidePointer(event) {
       if (containerRef.current && !containerRef.current.contains(event.target)) {
         setIsOpen(false);
       }
     }
 
-    document.addEventListener("mousedown", handleOutsideClick);
-    return () => document.removeEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("pointerdown", handleOutsidePointer);
+    return () => document.removeEventListener("pointerdown", handleOutsidePointer);
   }, []);
 
   const query = searchText.trim().toLowerCase();
@@ -176,6 +176,7 @@ export default function MapSearch({
             }
           }}
           aria-label="Search places, cities, or hidden food spots"
+          aria-expanded={showDropdown}
         />
 
         {searchText && (
@@ -227,7 +228,10 @@ export default function MapSearch({
                 >
                   <span className="search-dropdown__title">{spot.name}</span>
                   <span className="search-dropdown__meta">
-                    {spot.neighborhood}, {spot.city} · {spot.category}
+                    <span>
+                      {spot.neighborhood}, {spot.city}
+                    </span>
+                    <span className="search-dropdown__cat">{spot.category}</span>
                   </span>
                 </button>
               ))}

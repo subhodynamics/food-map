@@ -72,11 +72,19 @@ export default function DiscoveryPanel({
         })()
       : null;
 
-  const sheetSummary = activeOutlet
-    ? `${activeOutlet.name} · ${activeOutlet.neighborhood}`
+  const isLoadingCatalog = !cityCatalog.length && !dataError;
+
+  const sheetContext = activeOutlet
+    ? `#${activeIndex + 1} of ${visibleOutlets.length}, ${activeOutlet.neighborhood}`
     : activeLabel
-      ? `${activeLabel} · ${visibleOutlets.length} ${visibleOutlets.length === 1 ? "spot" : "spots"}`
-      : `${cityCatalog.length} cities · ${totalOutlets} hidden spots`;
+      ? `${visibleOutlets.length} ${visibleOutlets.length === 1 ? "spot" : "spots"}`
+      : isLoadingCatalog
+        ? "Loading atlas"
+        : `${cityCatalog.length} cities, ${totalOutlets} spots`;
+
+  const sheetSummary = activeOutlet
+    ? activeOutlet.name
+    : activeLabel || (isLoadingCatalog ? "Loading curated cities..." : "All India");
 
   const sheetRef = useRef(null);
   const dragStartRef = useRef(null);
@@ -178,6 +186,10 @@ export default function DiscoveryPanel({
       }
     : undefined;
 
+  const sortedCities = [...cityCatalog].sort(
+    (left, right) => right.count - left.count || left.name.localeCompare(right.name)
+  );
+
   return (
     <aside
       ref={sheetRef}
@@ -205,9 +217,7 @@ export default function DiscoveryPanel({
             className="sheet-summary-title"
             onClick={cycleSheetState}
           >
-            <span className="sheet-summary-eyebrow">
-              {activeOutlet ? `${activeIndex + 1} of ${visibleOutlets.length}` : "OnSpot"}
-            </span>
+            <span className="sheet-summary-eyebrow">{sheetContext}</span>
             <strong>{sheetSummary}</strong>
           </button>
           <div className="sheet-summary-actions">
@@ -254,7 +264,9 @@ export default function DiscoveryPanel({
               <p className="explorer-subtitle">
                 {activeLabel
                   ? `${visibleOutlets.length} ${visibleOutlets.length === 1 ? "spot" : "spots"} · Sorted by ${locationText}`
-                  : `${totalOutlets} curated spots across ${cityCatalog.length} cities`}
+                  : isLoadingCatalog
+                    ? "Loading cities across India..."
+                    : `${totalOutlets} curated spots across ${cityCatalog.length} cities`}
               </p>
             </div>
             {(isCitySelected || hasSearchWithoutData) && (
@@ -347,13 +359,18 @@ export default function DiscoveryPanel({
               actionLabel="Add a spot"
               onAction={onOpenAddSpot}
             />
+          ) : isLoadingCatalog ? (
+            <EmptyState
+              title="Loading the atlas"
+              description="Fetching curated cities and local recommendations..."
+            />
           ) : (
             <div className="city-directory">
               <p className="city-directory__intro">
                 Neighborhood cafes, bakeries, and local kitchens worth going out of your way for.
               </p>
               <div className="city-directory__list">
-                {cityCatalog.map(city => (
+                {sortedCities.map(city => (
                   <button
                     key={city.id}
                     type="button"
@@ -362,7 +379,9 @@ export default function DiscoveryPanel({
                   >
                     <span className="city-directory__name">{city.name}</span>
                     <span className="city-directory__meta">
-                      <span>{city.count} spots</span>
+                      <span>
+                        {city.count} {city.count === 1 ? "spot" : "spots"}
+                      </span>
                       <svg
                         viewBox="0 0 24 24"
                         width="14"

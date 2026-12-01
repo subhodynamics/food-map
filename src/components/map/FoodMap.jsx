@@ -17,6 +17,7 @@ import {
   createSpotMarkerElement,
   createUserLocationElement
 } from "../../assets/icons";
+import { isSoundEnabled, setSoundEnabled } from "../../utils/sounds";
 
 const MAP_STYLES = [
   {
@@ -94,8 +95,16 @@ export default function FoodMap({
   const onSelectCityRef = useRef(onSelectCity);
   const onClearSelectionRef = useRef(onClearSelection);
   const onCameraChangeRef = useRef(onCameraChange);
+  const mapInfoRef = useRef(null);
   const [activeStyleId, setActiveStyleId] = useState(MAP_STYLES[0].id);
   const [isLayerMenuOpen, setIsLayerMenuOpen] = useState(false);
+  const [soundOn, setSoundOn] = useState(() => isSoundEnabled());
+
+  function toggleSound() {
+    const next = !soundOn;
+    setSoundEnabled(next);
+    setSoundOn(next);
+  }
 
   onSelectOutletRef.current = onSelectOutlet;
   onSelectCityRef.current = onSelectCity;
@@ -114,6 +123,8 @@ export default function FoodMap({
       zoom: viewport.zoom,
       attributionControl: false
     });
+
+    map.setPadding(getDesktopMapPadding());
 
     map.addControl(
       new NavigationControl({ showCompass: false }),
@@ -146,7 +157,14 @@ export default function FoodMap({
 
     mapRef.current = map;
 
+    function handleResize() {
+      map.setPadding(getDesktopMapPadding());
+    }
+
+    window.addEventListener("resize", handleResize);
+
     return () => {
+      window.removeEventListener("resize", handleResize);
       map.remove();
       mapRef.current = null;
       hasMountedViewportRef.current = false;
@@ -297,11 +315,38 @@ export default function FoodMap({
     };
   }, [activeCity, outlets.length, cityCatalog]);
 
+  useEffect(() => {
+    if (!isLayerMenuOpen) {
+      return undefined;
+    }
+
+    function handleOutsideOrEscape(event) {
+      if (event.type === "keydown" && event.key === "Escape") {
+        setIsLayerMenuOpen(false);
+        return;
+      }
+      if (
+        event.type === "pointerdown" &&
+        mapInfoRef.current &&
+        !mapInfoRef.current.contains(event.target)
+      ) {
+        setIsLayerMenuOpen(false);
+      }
+    }
+
+    document.addEventListener("pointerdown", handleOutsideOrEscape);
+    window.addEventListener("keydown", handleOutsideOrEscape);
+    return () => {
+      document.removeEventListener("pointerdown", handleOutsideOrEscape);
+      window.removeEventListener("keydown", handleOutsideOrEscape);
+    };
+  }, [isLayerMenuOpen]);
+
   return (
     <>
       <div ref={containerRef} className="map-canvas" />
 
-      <div className="map-info-wrap">
+      <div ref={mapInfoRef} className="map-info-wrap">
         {isLayerMenuOpen && (
           <div className="map-style-popover" role="dialog" aria-label="Map appearance">
             <p className="map-style-popover__title">Map style</p>
@@ -317,33 +362,68 @@ export default function FoodMap({
                 </button>
               ))}
             </div>
+            <div className="map-sound-row">
+              <span>Sound effects</span>
+              <button
+                type="button"
+                className={`map-style-pill ${soundOn ? "map-style-pill--active" : ""}`}
+                onClick={toggleSound}
+              >
+                {soundOn ? "On" : "Muted"}
+              </button>
+            </div>
           </div>
         )}
 
-        <button
-          type="button"
-          className={`map-info-btn ${isLayerMenuOpen ? "map-info-btn--active" : ""}`}
-          onClick={() => setIsLayerMenuOpen(prev => !prev)}
-          aria-label="Toggle map style options"
-          aria-expanded={isLayerMenuOpen}
-          title="Map style"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            width="16"
-            height="16"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
+        <div className="map-bottom-actions">
+          <button
+            type="button"
+            className={`map-info-btn ${!soundOn ? "map-info-btn--muted" : ""}`}
+            onClick={toggleSound}
+            aria-label={soundOn ? "Mute sound effects" : "Unmute sound effects"}
+            aria-pressed={!soundOn}
+            title={soundOn ? "Mute sound" : "Unmute sound"}
           >
-            <polygon points="12 2 2 7 12 12 22 7 12 2" />
-            <polyline points="2 17 12 22 22 17" />
-            <polyline points="2 12 12 17 22 12" />
-          </svg>
-        </button>
+            {soundOn ? (
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <line x1="22" x2="16" y1="9" y2="15" />
+                <line x1="16" x2="22" y1="9" y2="15" />
+              </svg>
+            )}
+          </button>
+
+          <button
+            type="button"
+            className={`map-info-btn ${isLayerMenuOpen ? "map-info-btn--active" : ""}`}
+            onClick={() => setIsLayerMenuOpen(prev => !prev)}
+            aria-label="Toggle map style options"
+            aria-expanded={isLayerMenuOpen}
+            title="Map style"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <polygon points="12 2 2 7 12 12 22 7 12 2" />
+              <polyline points="2 17 12 22 22 17" />
+              <polyline points="2 12 12 17 22 12" />
+            </svg>
+          </button>
+        </div>
       </div>
     </>
   );
