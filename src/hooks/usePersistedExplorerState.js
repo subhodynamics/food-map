@@ -1,0 +1,282 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import {
+  CATEGORY_ALL_LABEL,
+  DEFAULT_VIEWPORT
+} from "../constants/explorer";
+import { outlets as localOutlets } from "../data/outlets";
+import { buildCityCatalog, normalizeCityName } from "../utils/city";
+
+const STORAGE_KEY = "onspot:explorer-state:v1";
+
+const INITIAL_LOCAL_CITY = (() => {
+  const { cityCatalog } = buildCityCatalog(localOutlets);
+  return (
+    cityCatalog.find(city => city.id === "bengaluru") ||
+    cityCatalog[0] ||
+    null
+  );
+})();
+
+function isValidViewport(value) {
+  return (
+    value &&
+    Array.isArray(value.center) &&
+    value.center.length === 2 &&
+    Number.isFinite(Number(value.center[0])) &&
+    Number.isFinite(Number(value.center[1])) &&
+    Number.isFinite(Number(value.zoom))
+  );
+}
+
+function readStoredState() {
+  if (typeof window === "undefined") {
+    return null;
+  }
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      return null;
+    }
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function readUrlState() {
+  if (typeof window === "undefined") {
+    return null;
+  }
+  const params = new URLSearchParams(window.location.search);
+  if (
+    !params.has("city") &&
+    !params.has("spot") &&
+    !params.has("view") &&
+    !params.has("cat") &&
+    !params.has("tag")
+  ) {
+    return null;
+  }
+
+  const rawCity = params.get("city");
+  const spotParam = params.get("spot");
+  const viewParam = params.get("view");
+  const catParam = params.get("cat");
+  const tagParam = params.get("tag");
+
+  const activeCity =
+    rawCity === "all" ? null : rawCity ? normalizeCityName(rawCity) : null;
+
+  return {
+    activeCity,
+    activeOutletId: spotParam || null,
+    hasDismissedSpot: spotParam ? false : viewParam === "list" || activeCity === null,
+    activeCategory: catParam || CATEGORY_ALL_LABEL,
+    activeTag: tagParam || null,
+    searchedArea: null,
+    viewport: null
+  };
+}
+
+function getInitialExplorerState() {
+  const urlState = readUrlState();
+  const storedState = readStoredState();
+
+  if (urlState) {
+    const matchesStored =
+      storedState &&
+      storedState.activeCity === urlState.activeCity &&
+      (storedState.activeOutletId || null) === (urlState.activeOutletId || null);
+
+    return {
+      ...urlState,
+      searchedArea: matchesStored ? storedState.searchedArea || null : null,
+      customViewport:
+        matchesStored && isValidViewport(storedState.viewport)
+          ? storedState.viewport
+          : null
+    };
+  }
+
+  if (storedState) {
+    return {
+      activeCity:
+        typeof storedState.activeCity === "string"
+          ? normalizeCityName(storedState.activeCity)
+          : null,
+      activeOutletId:
+        typeof storedState.activeOutletId === "string"
+          ? storedState.activeOutletId
+          : null,
+      hasDismissedSpot: Boolean(storedState.hasDismissedSpot),
+      activeCategory:
+        typeof storedState.activeCategory === "string" && storedState.activeCategory
+          ? storedState.activeCategory
+          : CATEGORY_ALL_LABEL,
+      activeTag:
+        typeof storedState.activeTag === "string" && storedState.activeTag
+          ? storedState.activeTag
+          : null,
+      searchedArea: storedState.searchedArea || null,
+      customViewport: isValidViewport(storedState.viewport)
+        ? storedState.viewport
+        : null
+    };
+  }
+
+  return {
+    activeCity: INITIAL_LOCAL_CITY?.id || null,
+    activeOutletId: null,
+    hasDismissedSpot: false,
+    activeCategory: CATEGORY_ALL_LABEL,
+    activeTag: null,
+    searchedArea: null,
+    customViewport: INITIAL_LOCAL_CITY
+      ? { center: INITIAL_LOCAL_CITY.center, zoom: 12.6 }
+      : DEFAULT_VIEWPORT
+  };
+}
+
+function syncUrlQuery({
+  activeCity,
+  activeOutletId,
+  hasDismissedSpot,
+  activeCategory,
+  activeTag
+}) {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  const params = new URLSearchParams();
+
+  if (activeCity) {
+    params.set("city", activeCity);
+  } else {
+    params.set("city", "all");
+  }
+
+  if (activeOutletId) {
+    params.set("spot", activeOutletId);
+  } else if (activeCity && hasDismissedSpot) {
+    params.set("view", "list");
+  }
+
+  if (activeCategory && activeCategory !== CATEGORY_ALL_LABEL) {
+    params.set("cat", activeCategory);
+  }
+
+  if (activeTag) {
+    params.set("tag", activeTag);
+  }
+
+  const query = params.toString();
+  const nextUrl = `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`;
+  window.history.replaceState(null, "", nextUrl);
+}
+
+/**
+ * Persists the user's current city, selected spot, filters, and map camera
+ * in URL query parameters and localStorage so page refreshes stay in place.
+ */
+export function usePersistedExplorerState() {
+  const [initial] = useState(getInitialExplorerState);
+
+  const [activeOutletId, setActiveOutletId] = useState(initial.activeOutletId);
+  const [hasDismissedSpot, setHasDismissedSpot] = useState(
+    initial.hasDismissedSpot
+  );
+  const [activeCity, setActiveCity] = useState(initial.activeCity);
+  const [activeCategory, setActiveCategory] = useState(initial.activeCategory);
+  const [activeTag, setActiveTag] = useState(initial.activeTag);
+  const [searchedArea, setSearchedArea] = useState(initial.searchedArea);
+  const [customViewport, setCustomViewport] = useState(initial.customViewport);
+
+  const cameraRef = useRef(initial.customViewport);
+
+  const persistSnapshot = useCallback(
+    snapshot => {
+      if (typeof window === "undefined") {
+        return;
+      }
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+      } catch {
+        // Ignore storage quota or privacy-mode errors.
+      }
+      syncUrlQuery(snapshot);
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (customViewport) {
+      cameraRef.current = customViewport;
+    }
+    persistSnapshot({
+      activeCity,
+      activeOutletId,
+      hasDismissedSpot,
+      activeCategory,
+      activeTag,
+      searchedArea,
+      viewport: cameraRef.current
+    });
+  }, [
+    activeCity,
+    activeOutletId,
+    hasDismissedSpot,
+    activeCategory,
+    activeTag,
+    searchedArea,
+    customViewport,
+    persistSnapshot
+  ]);
+
+  const handleCameraChange = useCallback(
+    nextCamera => {
+      if (!isValidViewport(nextCamera)) {
+        return;
+      }
+      cameraRef.current = nextCamera;
+      persistSnapshot({
+        activeCity,
+        activeOutletId,
+        hasDismissedSpot,
+        activeCategory,
+        activeTag,
+        searchedArea,
+        viewport: nextCamera
+      });
+    },
+    [
+      activeCity,
+      activeOutletId,
+      hasDismissedSpot,
+      activeCategory,
+      activeTag,
+      searchedArea,
+      persistSnapshot
+    ]
+  );
+
+  return {
+    activeOutletId,
+    setActiveOutletId,
+    hasDismissedSpot,
+    setHasDismissedSpot,
+    activeCity,
+    setActiveCity,
+    activeCategory,
+    setActiveCategory,
+    activeTag,
+    setActiveTag,
+    searchedArea,
+    setSearchedArea,
+    customViewport,
+    setCustomViewport,
+    handleCameraChange
+  };
+}
