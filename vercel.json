@@ -4,6 +4,14 @@
     {
       "source": "/health",
       "destination": "/api/health"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
+      "source": "/((?!api/|assets/|onspot-icon\\.svg|robots\\.txt|vite\\.svg).*)",
+      "destination": "/index.html"
     }
   ]
 }
