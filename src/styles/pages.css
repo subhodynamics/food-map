@@ -1,4 +1,4 @@
-/* Editorial Pages: Landing (/) and Colophon (/colophon) */
+/* Editorial Pages: Landing (/) and Nerdly (/nerdly) */
 
 .editorial-page {
   min-height: 100dvh;
@@ -870,14 +870,14 @@
   text-decoration: underline;
 }
 
-/* Colophon (/colophon) */
-.colophon-main {
+/* Nerdly (/nerdly) */
+.nerdly-main {
   max-width: 74ch;
   margin: 0 auto;
   padding: 48px 24px 72px;
 }
 
-.colophon-title {
+.nerdly-title {
   margin: 0;
   font-size: clamp(2rem, 4vw, 3rem);
   font-weight: 700;
@@ -885,34 +885,34 @@
   line-height: 1.08;
 }
 
-.colophon-lead {
+.nerdly-lead {
   margin: 18px 0 0;
   font-size: 1.08rem;
   line-height: 1.65;
   color: var(--ink-soft);
 }
 
-.colophon-block {
+.nerdly-block {
   margin-top: 40px;
   padding-top: 28px;
   border-top: 1px solid var(--border);
 }
 
-.colophon-block h2 {
+.nerdly-block h2 {
   margin: 0 0 12px;
   font-size: 1.32rem;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
 
-.colophon-block p {
+.nerdly-block p {
   margin: 0 0 14px;
   font-size: 0.98rem;
   line-height: 1.7;
   color: var(--ink-soft);
 }
 
-.colophon-block code {
+.nerdly-block code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.86em;
   overflow-wrap: anywhere;
@@ -923,12 +923,12 @@
   color: var(--ink);
 }
 
-.colophon-specs {
+.nerdly-specs {
   margin: 16px 0 0;
   border-top: 1px solid var(--border);
 }
 
-.colophon-spec-row {
+.nerdly-spec-row {
   display: grid;
   grid-template-columns: 180px minmax(0, 1fr);
   gap: 16px;
@@ -937,12 +937,12 @@
   font-size: 0.92rem;
 }
 
-.colophon-spec-row dt {
+.nerdly-spec-row dt {
   font-weight: 600;
   color: var(--ink);
 }
 
-.colophon-spec-row dd {
+.nerdly-spec-row dd {
   margin: 0;
   color: var(--ink-soft);
   line-height: 1.55;
@@ -968,7 +968,7 @@
     align-items: flex-start;
   }
 
-  .colophon-spec-row {
+  .nerdly-spec-row {
     grid-template-columns: 1fr;
     gap: 4px;
   }
@@ -978,7 +978,7 @@
   .editorial-header__inner,
   .editorial-main,
   .editorial-footer,
-  .colophon-main {
+  .nerdly-main {
     padding-left: 16px;
     padding-right: 16px;
   }

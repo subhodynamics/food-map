@@ -147,9 +147,16 @@ export default function FoodMap({
       });
     });
 
+    const fallbackTimer = window.setTimeout(() => {
+      if (!hasFallbackStyleRef.current && !map.isStyleLoaded()) {
+        hasFallbackStyleRef.current = true;
+        map.setStyle(OSM_FALLBACK_STYLE);
+      }
+    }, 4500);
+
     map.on("error", event => {
       const status = event?.error?.status;
-      if (!hasFallbackStyleRef.current && !map.isStyleLoaded() && status && status >= 400) {
+      if (!hasFallbackStyleRef.current && !map.isStyleLoaded() && (!status || status >= 400)) {
         hasFallbackStyleRef.current = true;
         map.setStyle(OSM_FALLBACK_STYLE);
       }
@@ -164,6 +171,7 @@ export default function FoodMap({
     window.addEventListener("resize", handleResize);
 
     return () => {
+      window.clearTimeout(fallbackTimer);
       window.removeEventListener("resize", handleResize);
       map.remove();
       mapRef.current = null;

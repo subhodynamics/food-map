@@ -14,8 +14,12 @@ export function resolveRoute(pathname = "/", search = "") {
   const cleanPath = (pathname || "/").replace(/\/+$/, "") || "/";
   const params = new URLSearchParams(search);
 
-  if (cleanPath === "/colophon" || cleanPath === "/about") {
-    return { page: "colophon", citySlug: null };
+  if (
+    cleanPath === "/nerdly" ||
+    cleanPath === "/colophon" ||
+    cleanPath === "/about"
+  ) {
+    return { page: "nerdly", citySlug: null };
   }
 
   if (cleanPath === "/explore") {
