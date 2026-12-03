@@ -22,11 +22,11 @@ const FEATURED_CATEGORIES = [
 ];
 
 const PREVIEW_PIN_POSITIONS = [
-  { top: "24%", left: "26%" },
-  { top: "40%", left: "62%" },
-  { top: "54%", left: "34%" },
-  { top: "30%", left: "78%" },
-  { top: "62%", left: "68%" }
+  { top: "38%", left: "28%" },
+  { top: "52%", left: "66%" },
+  { top: "68%", left: "34%" },
+  { top: "40%", left: "70%" },
+  { top: "74%", left: "64%" }
 ];
 
 function selectFeaturedSpots(pool) {
