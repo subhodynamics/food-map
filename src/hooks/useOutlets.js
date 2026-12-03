@@ -6,20 +6,64 @@ import {
   fetchCitySummaries,
   fetchOutletsByCity
 } from "../services/outletsService";
-import { buildCityCatalog } from "../utils/city";
+import { buildCityCatalog, normalizeCityName } from "../utils/city";
 
+const SUMMARY_CACHE_KEY = "onspot:summary-cache:v1";
 const initialLocalCatalog = buildCityCatalog(localOutlets);
 
+function getInitialSummarySnapshot() {
+  if (typeof window !== "undefined" && isSupabaseConfigured) {
+    try {
+      const raw = window.localStorage.getItem(SUMMARY_CACHE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (
+          parsed &&
+          Array.isArray(parsed.cityCatalog) &&
+          parsed.cityCatalog.length > 0 &&
+          Array.isArray(parsed.allSpots)
+        ) {
+          return {
+            cityCatalog: parsed.cityCatalog,
+            totalOutlets: Number(parsed.totalOutlets) || parsed.allSpots.length,
+            allSpots: parsed.allSpots
+          };
+        }
+      }
+    } catch {
+      // Ignore invalid or unavailable storage.
+    }
+  }
+
+  return {
+    cityCatalog: initialLocalCatalog.cityCatalog,
+    totalOutlets: localOutlets.length,
+    allSpots: localOutlets
+  };
+}
+
+function saveSummarySnapshot(snapshot) {
+  if (typeof window === "undefined") {
+    return;
+  }
+  try {
+    window.localStorage.setItem(SUMMARY_CACHE_KEY, JSON.stringify(snapshot));
+  } catch {
+    // Ignore storage quota errors.
+  }
+}
+
+function getLocalFallbackForCity(citySlug) {
+  return localOutlets.filter(
+    outlet => normalizeCityName(outlet.city) === citySlug
+  );
+}
+
 export function useOutlets(activeCity) {
-  const [cityCatalog, setCityCatalog] = useState(() =>
-    isSupabaseConfigured ? [] : initialLocalCatalog.cityCatalog
-  );
-  const [totalOutlets, setTotalOutlets] = useState(() =>
-    isSupabaseConfigured ? 0 : localOutlets.length
-  );
-  const [allSpots, setAllSpots] = useState(() =>
-    isSupabaseConfigured ? [] : localOutlets
-  );
+  const [initial] = useState(getInitialSummarySnapshot);
+  const [cityCatalog, setCityCatalog] = useState(initial.cityCatalog);
+  const [totalOutlets, setTotalOutlets] = useState(initial.totalOutlets);
+  const [allSpots, setAllSpots] = useState(initial.allSpots);
   const [cityCache, setCityCache] = useState({});
   const [loadingCity, setLoadingCity] = useState(null);
   const [dataError, setDataError] = useState("");
@@ -30,11 +74,18 @@ export function useOutlets(activeCity) {
     async function loadSummary() {
       try {
         const result = await fetchCitySummaries();
-        if (!isCancelled) {
+        if (!isCancelled && result.cityCatalog?.length) {
           setCityCatalog(result.cityCatalog);
           setTotalOutlets(result.totalOutlets);
           setAllSpots(result.allSpots || []);
-          if (result.warning) {
+          if (result.source === "supabase") {
+            setDataError("");
+            saveSummarySnapshot({
+              cityCatalog: result.cityCatalog,
+              totalOutlets: result.totalOutlets,
+              allSpots: result.allSpots || []
+            });
+          } else if (result.warning) {
             setDataError("Live database unreachable; showing curated offline list.");
           }
         }
@@ -61,7 +112,6 @@ export function useOutlets(activeCity) {
 
     async function loadCity() {
       setLoadingCity(activeCity);
-      setDataError("");
 
       try {
         const spots = await fetchOutletsByCity(activeCity);
@@ -89,8 +139,12 @@ export function useOutlets(activeCity) {
     };
   }, [activeCity, cityCache]);
 
-  const cityOutlets = activeCity ? cityCache[activeCity] || [] : [];
-  const isLoadingCity = Boolean(activeCity && loadingCity === activeCity);
+  const cityOutlets = activeCity
+    ? cityCache[activeCity] || getLocalFallbackForCity(activeCity)
+    : [];
+  const isLoadingCity = Boolean(
+    activeCity && loadingCity === activeCity && !cityCache[activeCity] && !cityOutlets.length
+  );
 
   return {
     cityCatalog,
