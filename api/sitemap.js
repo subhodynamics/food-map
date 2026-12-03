@@ -64,7 +64,7 @@ export default async function handler(req, res) {
   const urls = [
     { loc: `${baseUrl}/`, priority: "1.0", changefreq: "weekly" },
     { loc: `${baseUrl}/explore`, priority: "0.9", changefreq: "daily" },
-    { loc: `${baseUrl}/colophon`, priority: "0.4", changefreq: "monthly" }
+    { loc: `${baseUrl}/nerdly`, priority: "0.4", changefreq: "monthly" }
   ];
 
   for (const cityId of Array.from(citySet).sort()) {

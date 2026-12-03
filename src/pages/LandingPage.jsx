@@ -29,6 +29,10 @@ const PREVIEW_PIN_POSITIONS = [
   { top: "74%", left: "64%" }
 ];
 
+function preloadExplorer() {
+  import("./ExplorerPage");
+}
+
 function selectFeaturedSpots(pool) {
   if (!pool.length) {
     return [];
@@ -155,11 +159,11 @@ export default function LandingPage() {
               Cities
             </a>
             <a
-              href="/colophon"
-              onClick={event => navigateTo("/colophon", event)}
+              href="/nerdly"
+              onClick={event => navigateTo("/nerdly", event)}
               className="editorial-nav__link"
             >
-              How it&apos;s built
+              Nerdly
             </a>
           </nav>
         </div>
@@ -183,6 +187,9 @@ export default function LandingPage() {
               <a
                 href="/explore"
                 onClick={event => navigateTo("/explore", event)}
+                onMouseEnter={preloadExplorer}
+                onFocus={preloadExplorer}
+                onTouchStart={preloadExplorer}
                 className="landing-primary-btn"
               >
                 <span>Start exploring</span>
@@ -674,8 +681,8 @@ export default function LandingPage() {
           >
             Add a spot
           </a>
-          <a href="/colophon" onClick={event => navigateTo("/colophon", event)}>
-            How it&apos;s built
+          <a href="/nerdly" onClick={event => navigateTo("/nerdly", event)}>
+            Nerdly
           </a>
         </div>
       </footer>

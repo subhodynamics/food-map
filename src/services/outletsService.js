@@ -1,5 +1,5 @@
 import { outlets as localOutlets } from "../data/outlets";
-import { isSupabaseConfigured, supabase } from "../lib/supabase";
+import { isSupabaseConfigured, supabaseRest } from "../lib/supabase";
 import { buildCityCatalog, normalizeCityName } from "../utils/city";
 import {
   mapRowToOutlet,
@@ -14,7 +14,7 @@ function getLocalCityOutlets(citySlug) {
 }
 
 export async function fetchCitySummaries() {
-  if (!supabase) {
+  if (!isSupabaseConfigured) {
     const { cityCatalog } = buildCityCatalog(localOutlets);
     return {
       cityCatalog,
@@ -24,12 +24,32 @@ export async function fetchCitySummaries() {
     };
   }
 
-  const { data, error } = await supabase
-    .from("outlets")
-    .select("id, name, city, city_slug, neighborhood, category, best_item, lat, lng")
-    .eq("status", "approved");
+  try {
+    const data = await supabaseRest(
+      "outlets?select=id,name,city,city_slug,neighborhood,category,best_item,lat,lng&status=eq.approved"
+    );
 
-  if (error) {
+    const allSpots = (Array.isArray(data) ? data : []).map(row => ({
+      id: row.id,
+      name: row.name,
+      city: row.city,
+      citySlug: row.city_slug || normalizeCityName(row.city),
+      neighborhood: row.neighborhood,
+      category: row.category,
+      bestItem: row.best_item || "",
+      lat: Number(row.lat),
+      lng: Number(row.lng)
+    }));
+
+    const { cityCatalog } = buildCityCatalog(allSpots);
+
+    return {
+      cityCatalog,
+      totalOutlets: allSpots.length,
+      allSpots,
+      source: "supabase"
+    };
+  } catch (error) {
     console.warn("Falling back to local dataset for city summaries:", error.message);
     const { cityCatalog } = buildCityCatalog(localOutlets);
     return {
@@ -40,27 +60,6 @@ export async function fetchCitySummaries() {
       warning: error.message
     };
   }
-
-  const allSpots = (data || []).map(row => ({
-    id: row.id,
-    name: row.name,
-    city: row.city,
-    citySlug: row.city_slug || normalizeCityName(row.city),
-    neighborhood: row.neighborhood,
-    category: row.category,
-    bestItem: row.best_item || "",
-    lat: Number(row.lat),
-    lng: Number(row.lng)
-  }));
-
-  const { cityCatalog } = buildCityCatalog(allSpots);
-
-  return {
-    cityCatalog,
-    totalOutlets: allSpots.length,
-    allSpots,
-    source: "supabase"
-  };
 }
 
 export async function fetchOutletsByCity(citySlug) {
@@ -68,23 +67,19 @@ export async function fetchOutletsByCity(citySlug) {
     return [];
   }
 
-  if (!supabase) {
+  if (!isSupabaseConfigured) {
     return getLocalCityOutlets(citySlug);
   }
 
-  const { data, error } = await supabase
-    .from("outlets")
-    .select("*")
-    .eq("city_slug", citySlug)
-    .eq("status", "approved")
-    .order("created_at", { ascending: false });
-
-  if (error) {
+  try {
+    const data = await supabaseRest(
+      `outlets?select=*&city_slug=eq.${encodeURIComponent(citySlug)}&status=eq.approved&order=created_at.desc`
+    );
+    return (Array.isArray(data) ? data : []).map(mapRowToOutlet);
+  } catch (error) {
     console.warn(`Falling back to local dataset for ${citySlug}:`, error.message);
     return getLocalCityOutlets(citySlug);
   }
-
-  return (data || []).map(mapRowToOutlet);
 }
 
 export async function submitOutlet(form) {
@@ -96,7 +91,7 @@ export async function submitOutlet(form) {
     throw validationError;
   }
 
-  if (!isSupabaseConfigured || !supabase) {
+  if (!isSupabaseConfigured) {
     throw new Error(
       "Community submissions require Supabase to be configured (VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY)."
     );
@@ -104,11 +99,16 @@ export async function submitOutlet(form) {
 
   const row = mapSubmissionToRow(form);
 
-  // Do not call .select() here because RLS only exposes status = 'approved' on SELECT.
-  const { error } = await supabase.from("outlets").insert([row]);
-
-  if (error) {
-    if (error.code === "23505") {
+  try {
+    // Use return=minimal because RLS only exposes status = 'approved' on SELECT.
+    await supabaseRest("outlets", {
+      method: "POST",
+      headers: { Prefer: "return=minimal" },
+      body: [row],
+      timeoutMs: 8000
+    });
+  } catch (error) {
+    if (error.code === "23505" || error.status === 409) {
       throw new Error(
         `"${row.name}" in ${row.city} has already been submitted.`
       );
@@ -119,6 +119,7 @@ export async function submitOutlet(form) {
   return {
     id: row.id,
     name: row.name,
-    city: row.city
+    city: row.city,
+    status: row.status
   };
 }
