@@ -45,18 +45,19 @@ function readStoredState() {
   }
 }
 
-function readUrlState() {
+function readUrlState(initialCitySlug = null) {
   if (typeof window === "undefined") {
     return null;
   }
   const params = new URLSearchParams(window.location.search);
-  if (
-    !params.has("city") &&
-    !params.has("spot") &&
-    !params.has("view") &&
-    !params.has("cat") &&
-    !params.has("tag")
-  ) {
+  const hasQueryState =
+    params.has("city") ||
+    params.has("spot") ||
+    params.has("view") ||
+    params.has("cat") ||
+    params.has("tag");
+
+  if (!hasQueryState && !initialCitySlug) {
     return null;
   }
 
@@ -67,7 +68,11 @@ function readUrlState() {
   const tagParam = params.get("tag");
 
   const activeCity =
-    rawCity === "all" ? null : rawCity ? normalizeCityName(rawCity) : null;
+    rawCity === "all"
+      ? null
+      : rawCity
+        ? normalizeCityName(rawCity)
+        : initialCitySlug || null;
 
   return {
     activeCity,
@@ -80,8 +85,8 @@ function readUrlState() {
   };
 }
 
-function getInitialExplorerState() {
-  const urlState = readUrlState();
+function getInitialExplorerState(initialCitySlug = null) {
+  const urlState = readUrlState(initialCitySlug);
   const storedState = readStoredState();
 
   if (urlState) {
@@ -173,7 +178,9 @@ function syncUrlQuery({
   }
 
   const query = params.toString();
-  const nextUrl = `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`;
+  const basePath =
+    window.location.pathname === "/" ? "/" : "/explore";
+  const nextUrl = `${basePath}${query ? `?${query}` : ""}${window.location.hash}`;
   window.history.replaceState(null, "", nextUrl);
 }
 
@@ -181,8 +188,8 @@ function syncUrlQuery({
  * Persists the user's current city, selected spot, filters, and map camera
  * in URL query parameters and localStorage so page refreshes stay in place.
  */
-export function usePersistedExplorerState() {
-  const [initial] = useState(getInitialExplorerState);
+export function usePersistedExplorerState(initialCitySlug = null) {
+  const [initial] = useState(() => getInitialExplorerState(initialCitySlug));
 
   const [activeOutletId, setActiveOutletId] = useState(initial.activeOutletId);
   const [hasDismissedSpot, setHasDismissedSpot] = useState(
