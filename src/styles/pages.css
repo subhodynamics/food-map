@@ -1193,6 +1193,29 @@
     padding-right: 16px;
   }
 
+  .site-footer__inner {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 10px;
+    padding-top: 16px;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  }
+
+  .site-footer__links {
+    order: -1;
+    justify-content: center;
+    gap: 20px;
+  }
+
+  .site-footer__links a {
+    padding: 6px 2px;
+  }
+
+  .site-footer__brand {
+    font-size: 0.8rem;
+  }
+
   .two-color-main {
     padding-top: 6px;
     padding-bottom: 24px;

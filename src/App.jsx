@@ -6,6 +6,11 @@ import OnSpotLogo from "./components/OnSpotLogo";
 import NerdlyPage from "./pages/NerdlyPage";
 import LandingPage from "./pages/LandingPage";
 import { resolveRoute } from "./utils/navigation";
+import {
+  playClickSound,
+  playSurpriseSound,
+  unlockAudio
+} from "./utils/sounds";
 
 const ExplorerPage = lazy(() => import("./pages/ExplorerPage"));
 
@@ -50,6 +55,50 @@ export default function App() {
     return () => {
       window.removeEventListener("popstate", syncRoute);
       window.removeEventListener("onspot:navigate", syncRoute);
+    };
+  }, []);
+
+  useEffect(() => {
+    function triggerSoundForTarget(target) {
+      if (!target || target.disabled) {
+        return;
+      }
+      if (target.classList.contains("surprise-btn")) {
+        playSurpriseSound();
+        return;
+      }
+      playClickSound();
+    }
+
+    function handlePointerDown(event) {
+      if (event.button && event.button !== 0) {
+        return;
+      }
+      const target = event.target?.closest?.("button, a[href]");
+      if (target) {
+        triggerSoundForTarget(target);
+        return;
+      }
+      unlockAudio();
+    }
+
+    function handleKeyboardClick(event) {
+      // Only fire on keyboard activation (detail === 0); pointer taps already fired on pointerdown.
+      if (event.detail !== 0) {
+        return;
+      }
+      const target = event.target?.closest?.("button, a[href]");
+      triggerSoundForTarget(target);
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown, {
+      capture: true,
+      passive: true
+    });
+    document.addEventListener("click", handleKeyboardClick, true);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown, true);
+      document.removeEventListener("click", handleKeyboardClick, true);
     };
   }, []);
 
