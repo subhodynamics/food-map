@@ -1,5 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/render.js": {
+      "includeFiles": "dist/index.html"
+    }
+  },
   "rewrites": [
     {
       "source": "/health",
@@ -10,8 +15,12 @@
       "destination": "/api/sitemap"
     },
     {
-      "source": "/((?!api/|assets/|onspot-icon\\.svg|robots\\.txt|vite\\.svg).*)",
-      "destination": "/index.html"
+      "source": "/",
+      "destination": "/api/render"
+    },
+    {
+      "source": "/((?!api/|assets/|.*\\.(?:svg|png|jpg|jpeg|webp|ico|txt|xml|json|woff2?|css|js|mjs)$).*)",
+      "destination": "/api/render"
     }
   ]
 }

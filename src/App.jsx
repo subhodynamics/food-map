@@ -61,7 +61,10 @@ export default function App() {
 
       {route.page === "explorer" && (
         <Suspense fallback={<ExplorerLoadingShell />}>
-          <ExplorerPage initialCitySlug={route.citySlug} />
+          <ExplorerPage
+            initialCitySlug={route.citySlug}
+            initialSpotSlug={route.spotSlug}
+          />
         </Suspense>
       )}
 
