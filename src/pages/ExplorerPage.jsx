@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 
-import AddSpotModal from "../components/AddSpotModal";
 import DiscoveryPanel from "../components/panel/DiscoveryPanel";
 import MapSearch from "../components/MapSearch";
 import OnSpotLogo from "../components/OnSpotLogo";
 import FoodMap from "../components/map/FoodMap";
+
+const AddSpotModal = lazy(() => import("../components/AddSpotModal"));
 import {
   CATEGORY_ALL_LABEL,
   DEFAULT_VIEWPORT
@@ -447,16 +448,20 @@ export default function ExplorerPage({ initialCitySlug = null }) {
         />
       </main>
 
-      <AddSpotModal
-        isOpen={isAddSpotOpen}
-        initialCity={activeCityData?.name || searchedArea?.city || "Bengaluru"}
-        initialCenter={
-          activeCityData?.center ||
-          (searchedArea ? [searchedArea.lat, searchedArea.lng] : null)
-        }
-        isLiveBackend={isLiveBackend}
-        onClose={() => setIsAddSpotOpen(false)}
-      />
+      {isAddSpotOpen && (
+        <Suspense fallback={null}>
+          <AddSpotModal
+            isOpen={isAddSpotOpen}
+            initialCity={activeCityData?.name || searchedArea?.city || "Bengaluru"}
+            initialCenter={
+              activeCityData?.center ||
+              (searchedArea ? [searchedArea.lat, searchedArea.lng] : null)
+            }
+            isLiveBackend={isLiveBackend}
+            onClose={() => setIsAddSpotOpen(false)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }
