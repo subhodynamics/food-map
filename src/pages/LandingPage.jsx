@@ -2,6 +2,7 @@ import { useEffect, useMemo } from "react";
 
 import FlowShowcase from "../components/FlowShowcase";
 import OnSpotLogo from "../components/OnSpotLogo";
+import PageFooter from "../components/PageFooter";
 import { outlets as localOutlets } from "../data/outlets";
 import { useOutlets } from "../hooks/useOutlets";
 import "../styles/pages.css";
@@ -167,6 +168,8 @@ export default function LandingPage() {
           </div>
         </section>
       </main>
+
+      <PageFooter />
     </div>
   );
 }

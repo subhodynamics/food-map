@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 
 import OnSpotLogo from "../components/OnSpotLogo";
+import PageFooter from "../components/PageFooter";
 import "../styles/pages.css";
 import { navigateTo } from "../utils/navigation";
 import { applySeoMeta } from "../utils/seo";
@@ -365,6 +366,8 @@ export default function NerdlyPage() {
           </figure>
         </section>
       </main>
+
+      <PageFooter />
     </div>
   );
 }
