@@ -62,7 +62,10 @@ export default function SpotDetailCard({
           {outlet.priceRange ? ` · ${outlet.priceRange} (${priceLabel})` : ""}
         </p>
 
-        <p className="spot-detail__story">{outlet.whyUnderrated}</p>
+        <div className="spot-best-order">
+          <span className="spot-best-order__label">Best thing to order</span>
+          <strong className="spot-best-order__value">{outlet.bestItem}</strong>
+        </div>
 
         <a
           className="directions-btn"
@@ -87,11 +90,9 @@ export default function SpotDetailCard({
           </svg>
         </a>
 
+        <p className="spot-detail__story">{outlet.whyUnderrated}</p>
+
         <dl className="spot-meta-table">
-          <div className="spot-meta-row spot-meta-row--highlight">
-            <dt>Best order</dt>
-            <dd>{outlet.bestItem}</dd>
-          </div>
           <div className="spot-meta-row">
             <dt>Known for</dt>
             <dd>{outlet.knownFor}</dd>

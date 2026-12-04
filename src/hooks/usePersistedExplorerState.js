@@ -202,6 +202,7 @@ export function usePersistedExplorerState(initialCitySlug = null) {
   const [customViewport, setCustomViewport] = useState(initial.customViewport);
 
   const cameraRef = useRef(initial.customViewport);
+  const cameraDebounceRef = useRef(null);
 
   const persistSnapshot = useCallback(
     snapshot => {
@@ -242,21 +243,34 @@ export function usePersistedExplorerState(initialCitySlug = null) {
     persistSnapshot
   ]);
 
+  useEffect(() => {
+    return () => {
+      if (cameraDebounceRef.current) {
+        window.clearTimeout(cameraDebounceRef.current);
+      }
+    };
+  }, []);
+
   const handleCameraChange = useCallback(
     nextCamera => {
       if (!isValidViewport(nextCamera)) {
         return;
       }
       cameraRef.current = nextCamera;
-      persistSnapshot({
-        activeCity,
-        activeOutletId,
-        hasDismissedSpot,
-        activeCategory,
-        activeTag,
-        searchedArea,
-        viewport: nextCamera
-      });
+      if (cameraDebounceRef.current) {
+        window.clearTimeout(cameraDebounceRef.current);
+      }
+      cameraDebounceRef.current = window.setTimeout(() => {
+        persistSnapshot({
+          activeCity,
+          activeOutletId,
+          hasDismissedSpot,
+          activeCategory,
+          activeTag,
+          searchedArea,
+          viewport: nextCamera
+        });
+      }, 350);
     },
     [
       activeCity,

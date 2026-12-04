@@ -9,6 +9,7 @@ import {
 import { buildCityCatalog, normalizeCityName } from "../utils/city";
 
 const SUMMARY_CACHE_KEY = "onspot:summary-cache:v1";
+const SUMMARY_CACHE_TTL_MS = 5 * 60 * 1000;
 const initialLocalCatalog = buildCityCatalog(localOutlets);
 
 function getInitialSummarySnapshot() {
@@ -23,10 +24,14 @@ function getInitialSummarySnapshot() {
           parsed.cityCatalog.length > 0 &&
           Array.isArray(parsed.allSpots)
         ) {
+          const isFresh =
+            typeof parsed.fetchedAt === "number" &&
+            Date.now() - parsed.fetchedAt < SUMMARY_CACHE_TTL_MS;
           return {
             cityCatalog: parsed.cityCatalog,
             totalOutlets: Number(parsed.totalOutlets) || parsed.allSpots.length,
-            allSpots: parsed.allSpots
+            allSpots: parsed.allSpots,
+            isFresh
           };
         }
       }
@@ -38,7 +43,8 @@ function getInitialSummarySnapshot() {
   return {
     cityCatalog: initialLocalCatalog.cityCatalog,
     totalOutlets: localOutlets.length,
-    allSpots: localOutlets
+    allSpots: localOutlets,
+    isFresh: false
   };
 }
 
@@ -69,6 +75,10 @@ export function useOutlets(activeCity) {
   const [dataError, setDataError] = useState("");
 
   useEffect(() => {
+    if (initial.isFresh) {
+      return undefined;
+    }
+
     let isCancelled = false;
 
     async function loadSummary() {
@@ -83,7 +93,8 @@ export function useOutlets(activeCity) {
             saveSummarySnapshot({
               cityCatalog: result.cityCatalog,
               totalOutlets: result.totalOutlets,
-              allSpots: result.allSpots || []
+              allSpots: result.allSpots || [],
+              fetchedAt: Date.now()
             });
           } else if (result.warning) {
             setDataError("Live database unreachable; showing curated offline list.");
@@ -101,7 +112,7 @@ export function useOutlets(activeCity) {
     return () => {
       isCancelled = true;
     };
-  }, []);
+  }, [initial.isFresh]);
 
   useEffect(() => {
     if (!activeCity || cityCache[activeCity]) {

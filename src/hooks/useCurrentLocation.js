@@ -29,8 +29,9 @@ export function useCurrentLocation() {
         setLocationState(GEOLOCATION_STATUS.DENIED);
       },
       {
-        enableHighAccuracy: true,
-        timeout: 8000
+        enableHighAccuracy: false,
+        maximumAge: 300000,
+        timeout: 3000
       }
     );
   }, []);

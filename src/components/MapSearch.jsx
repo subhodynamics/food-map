@@ -226,7 +226,15 @@ export default function MapSearch({
                     setIsOpen(false);
                   }}
                 >
-                  <span className="search-dropdown__title">{spot.name}</span>
+                  <span className="search-dropdown__title">
+                    {spot.name}
+                    {spot.bestItem ? (
+                      <span className="search-dropdown__order">
+                        {" "}
+                        · Order: {spot.bestItem}
+                      </span>
+                    ) : null}
+                  </span>
                   <span className="search-dropdown__meta">
                     <span>
                       {spot.neighborhood}, {spot.city}
