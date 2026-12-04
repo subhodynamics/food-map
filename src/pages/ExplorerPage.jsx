@@ -20,11 +20,6 @@ import "../styles/map.css";
 import { normalizeCityName } from "../utils/city";
 import { navigateTo } from "../utils/navigation";
 import { applySeoMeta, buildSpotJsonLd } from "../utils/seo";
-import {
-  playClickSound,
-  playSurpriseSound,
-  unlockAudio
-} from "../utils/sounds";
 
 export default function ExplorerPage({
   initialCitySlug = null,
@@ -60,32 +55,6 @@ export default function ExplorerPage({
     document.body.classList.add("explorer-route");
     return () => {
       document.body.classList.remove("explorer-route");
-    };
-  }, []);
-
-  useEffect(() => {
-    function handleFirstUnlock() {
-      unlockAudio();
-    }
-
-    function handleGlobalButtonClick(event) {
-      unlockAudio();
-      const target = event.target?.closest?.("button, a[href]");
-      if (!target || target.disabled) {
-        return;
-      }
-      if (target.classList.contains("surprise-btn")) {
-        playSurpriseSound();
-        return;
-      }
-      playClickSound();
-    }
-
-    window.addEventListener("pointerdown", handleFirstUnlock, { passive: true });
-    document.addEventListener("click", handleGlobalButtonClick, true);
-    return () => {
-      window.removeEventListener("pointerdown", handleFirstUnlock);
-      document.removeEventListener("click", handleGlobalButtonClick, true);
     };
   }, []);
 
