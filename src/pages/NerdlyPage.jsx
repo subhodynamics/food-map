@@ -135,14 +135,50 @@ export default function NerdlyPage() {
             <div className="nerdly-spec-row">
               <dt>Hosting &amp; Telemetry</dt>
               <dd>
-                Vercel for static hosting, serverless endpoints for{" "}
-                <code>/health</code> (5s Supabase probe, mirrored in Vite
-                dev/preview middleware) and <code>/sitemap.xml</code>, plus{" "}
-                <code>@vercel/analytics</code> and{" "}
-                <code>@vercel/speed-insights/react</code> for Core Web Vitals.
+                Vercel static hosting plus serverless endpoints for{" "}
+                <code>/api/render</code> (per-route SSR meta, Open Graph &amp;
+                crawler HTML injection), <code>/health</code> (5s Supabase
+                probe, mirrored in Vite dev/preview middleware), and{" "}
+                <code>/sitemap.xml</code>, alongside <code>@vercel/analytics</code>{" "}
+                and <code>@vercel/speed-insights/react</code>.
               </dd>
             </div>
           </dl>
+
+          <figure className="nerdly-diagram" aria-label="Code-splitting bundle budget diagram">
+            <figcaption className="nerdly-diagram__caption">
+              Bundle split — heavy map code never blocks / or /nerdly
+            </figcaption>
+            <div className="nerdly-bars">
+              <div className="nerdly-bar-row">
+                <div className="nerdly-bar-row__head">
+                  <span>/ &amp; /nerdly entry</span>
+                  <code>~195 kB (~64 kB gzip)</code>
+                </div>
+                <div className="nerdly-bar-track">
+                  <span className="nerdly-bar-fill nerdly-bar-fill--accent" style={{ width: "18%" }} />
+                </div>
+              </div>
+              <div className="nerdly-bar-row">
+                <div className="nerdly-bar-row__head">
+                  <span>/explore (lazy MapLibre + worker)</span>
+                  <code>1.12 MB + 551 kB</code>
+                </div>
+                <div className="nerdly-bar-track">
+                  <span className="nerdly-bar-fill" style={{ width: "100%" }} />
+                </div>
+              </div>
+              <div className="nerdly-bar-row">
+                <div className="nerdly-bar-row__head">
+                  <span>AddSpotModal (on click)</span>
+                  <code>9.3 kB</code>
+                </div>
+                <div className="nerdly-bar-track">
+                  <span className="nerdly-bar-fill nerdly-bar-fill--accent" style={{ width: "4%" }} />
+                </div>
+              </div>
+            </div>
+          </figure>
         </section>
 
         <section className="nerdly-block">
@@ -154,6 +190,44 @@ export default function NerdlyPage() {
             <code>city_slug</code> cached in memory inside{" "}
             <code>useOutlets</code>.
           </p>
+
+          <figure className="nerdly-diagram" aria-label="Request and offline fallback flow diagram">
+            <figcaption className="nerdly-diagram__caption">
+              Data &amp; SSR pipeline — instant local hydration with 3s network cap
+            </figcaption>
+            <div className="nerdly-flow">
+              <div className="nerdly-flow__node">
+                <strong>Browser / Bot</strong>
+                <span>/bengaluru/spot</span>
+              </div>
+
+              <svg viewBox="0 0 44 16" className="nerdly-flow__arrow" aria-hidden="true">
+                <line x1="2" y1="8" x2="36" y2="8" stroke="currentColor" strokeWidth="1.5" strokeDasharray="4 4" className="nerdly-dash-line" />
+                <polygon points="35,4 42,8 35,12" fill="#d93b2b" />
+              </svg>
+
+              <div className="nerdly-flow__node nerdly-flow__node--accent">
+                <strong>api/render.js</strong>
+                <span>SSR meta + HTML</span>
+              </div>
+
+              <svg viewBox="0 0 44 16" className="nerdly-flow__arrow" aria-hidden="true">
+                <line x1="2" y1="8" x2="36" y2="8" stroke="currentColor" strokeWidth="1.5" strokeDasharray="4 4" className="nerdly-dash-line" />
+                <polygon points="35,4 42,8 35,12" fill="#d93b2b" />
+              </svg>
+
+              <div className="nerdly-flow__branch">
+                <div className="nerdly-flow__node">
+                  <strong>Supabase REST</strong>
+                  <span>3s timeout</span>
+                </div>
+                <div className="nerdly-flow__node nerdly-flow__node--muted">
+                  <strong>Fallback</strong>
+                  <span>localStorage + outlets.js</span>
+                </div>
+              </div>
+            </div>
+          </figure>
           <p>
             Row-Level Security lets anonymous visitors <code>SELECT</code> only
             rows where <code>status = &apos;approved&apos;</code> and{" "}
@@ -175,11 +249,13 @@ export default function NerdlyPage() {
             city&apos;s centroid when location is declined.
           </p>
           <p>
-            <strong>Dual state persistence:</strong> Active city, selected spot,
-            category/tag filters, and map camera coordinates sync to both{" "}
-            <code>URLSearchParams</code> and <code>localStorage</code>{" "}
-            (<code>onspot:explorer-state:v1</code>) via{" "}
-            <code>history.replaceState</code> so refreshes stay in place.
+            <strong>Dual state persistence &amp; clean URLs:</strong> Active
+            city, selected spot, category/tag filters, and map camera
+            coordinates sync to <code>localStorage</code>{" "}
+            (<code>onspot:explorer-state:v1</code>) and clean path URLs like{" "}
+            <code>/bengaluru</code> and <code>/bengaluru/mara-coffee</code>{" "}
+            (falling back to query parameters for cross-city search filters) via{" "}
+            <code>history.replaceState</code>.
           </p>
           <p>
             <strong>Synthesized sound:</strong> Instead of shipping MP3 files,{" "}
@@ -198,8 +274,9 @@ export default function NerdlyPage() {
             and Add spot) with minimal copy and <code>prefers-reduced-motion</code>{" "}
             support. Inside <code>/explore</code>, <strong>Best thing to order</strong>{" "}
             sits directly below each spot name and above{" "}
-            <strong>Directions on Google Maps</strong>, and also appears in city
-            list rows and search suggestions.
+            <strong>Directions on Google Maps</strong> (paired with a compact
+            inline share menu for Tweet, WhatsApp, and Copy link), and also
+            appears in city list rows and search suggestions.
           </p>
           <p>
             <strong>Slow initial loads &amp; P99 tail latency:</strong>{" "}
@@ -245,12 +322,47 @@ export default function NerdlyPage() {
             lock strictly to <code>body.explorer-route</code> solved both.
           </p>
           <p>
-            <strong>Crawlability:</strong> Splitting <code>/</code> away from
-            the <code>maplibre-gl</code> explorer bundle, removing the blocking
-            intro splash, and adding dynamic meta tags, JSON-LD, and{" "}
-            <code>/sitemap.xml</code> made the site fast and readable for
-            search engines.
+            <strong>Crawlability &amp; social previews (WhatsApp / X):</strong>{" "}
+            Because a pure client-side SPA sends an empty{" "}
+            <code>&lt;div id=&quot;root&quot;&gt;&lt;/div&gt;</code> to
+            non-JavaScript bots and link scrapers, <code>vercel.json</code>{" "}
+            routes page requests through <code>api/render.js</code> (bundling{" "}
+            <code>dist/index.html</code>). It resolves the matching city or spot
+            from Supabase/local data and injects route-specific{" "}
+            <code>&lt;title&gt;</code>, <code>&lt;meta description&gt;</code>,{" "}
+            <code>og:image</code> (<code>public/og-image.png</code>),{" "}
+            <code>JSON-LD</code>, and semantic fallback HTML before sending the
+            response—paired with clean <code>/&lt;city&gt;/&lt;spot&gt;</code>{" "}
+            URLs and <code>/sitemap.xml</code>.
           </p>
+
+          <figure className="nerdly-diagram" aria-label="P99 latency before and after fixes">
+            <figcaption className="nerdly-diagram__caption">
+              P99 tail-latency fixes — before and after
+            </figcaption>
+            <div className="nerdly-p99-grid">
+              <div className="nerdly-p99-row">
+                <span className="nerdly-p99-before">External Google Fonts</span>
+                <span className="nerdly-p99-arrow" aria-hidden="true">→</span>
+                <span className="nerdly-p99-after">Self-hosted .woff2</span>
+              </div>
+              <div className="nerdly-p99-row">
+                <span className="nerdly-p99-before">217 kB SDK (no timeout)</span>
+                <span className="nerdly-p99-arrow" aria-hidden="true">→</span>
+                <span className="nerdly-p99-after">Direct fetch (3s cap)</span>
+              </div>
+              <div className="nerdly-p99-row">
+                <span className="nerdly-p99-before">8s high-accuracy GPS</span>
+                <span className="nerdly-p99-arrow" aria-hidden="true">→</span>
+                <span className="nerdly-p99-after">3s coarse + 5m cache</span>
+              </div>
+              <div className="nerdly-p99-row">
+                <span className="nerdly-p99-before">Sync pan writes</span>
+                <span className="nerdly-p99-arrow" aria-hidden="true">→</span>
+                <span className="nerdly-p99-after">350ms debounced sync</span>
+              </div>
+            </div>
+          </figure>
         </section>
       </main>
     </div>

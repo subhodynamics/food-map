@@ -108,7 +108,7 @@ export function buildAtlasJsonLd({ origin, cityCatalog, totalOutlets }) {
           "@type": "ListItem",
           position: index + 1,
           name: `${city.name} (${city.count} curated spots)`,
-          url: `${origin}/explore?city=${encodeURIComponent(city.id)}`
+          url: `${origin}/${encodeURIComponent(city.id)}`
         }))
       }
     ]
@@ -129,6 +129,7 @@ export function applySeoMeta({
 
   const origin = window.location.origin;
   const canonicalUrl = `${origin}${canonicalPath}`;
+  const ogImageUrl = `${origin}/og-image.png`;
 
   if (title) {
     document.title = title;
@@ -150,7 +151,9 @@ export function applySeoMeta({
   upsertMeta('meta[property="og:type"]', { property: "og:type", content: type });
   upsertMeta('meta[property="og:title"]', { property: "og:title", content: title });
   upsertMeta('meta[property="og:url"]', { property: "og:url", content: canonicalUrl });
+  upsertMeta('meta[property="og:image"]', { property: "og:image", content: ogImageUrl });
   upsertMeta('meta[name="twitter:title"]', { name: "twitter:title", content: title });
+  upsertMeta('meta[name="twitter:image"]', { name: "twitter:image", content: ogImageUrl });
   upsertCanonical(canonicalUrl);
   upsertJsonLd(jsonLd);
 }
