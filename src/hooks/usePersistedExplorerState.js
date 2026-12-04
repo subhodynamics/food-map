@@ -6,6 +6,7 @@ import {
 } from "../constants/explorer";
 import { outlets as localOutlets } from "../data/outlets";
 import { buildCityCatalog, normalizeCityName } from "../utils/city";
+import { KNOWN_CITY_SLUGS } from "../utils/navigation";
 
 const STORAGE_KEY = "onspot:explorer-state:v1";
 
@@ -45,7 +46,7 @@ function readStoredState() {
   }
 }
 
-function readUrlState(initialCitySlug = null) {
+function readUrlState(initialCitySlug = null, initialSpotSlug = null) {
   if (typeof window === "undefined") {
     return null;
   }
@@ -57,12 +58,12 @@ function readUrlState(initialCitySlug = null) {
     params.has("cat") ||
     params.has("tag");
 
-  if (!hasQueryState && !initialCitySlug) {
+  if (!hasQueryState && !initialCitySlug && !initialSpotSlug) {
     return null;
   }
 
   const rawCity = params.get("city");
-  const spotParam = params.get("spot");
+  const spotParam = params.get("spot") || initialSpotSlug;
   const viewParam = params.get("view");
   const catParam = params.get("cat");
   const tagParam = params.get("tag");
@@ -85,8 +86,8 @@ function readUrlState(initialCitySlug = null) {
   };
 }
 
-function getInitialExplorerState(initialCitySlug = null) {
-  const urlState = readUrlState(initialCitySlug);
+function getInitialExplorerState(initialCitySlug = null, initialSpotSlug = null) {
+  const urlState = readUrlState(initialCitySlug, initialSpotSlug);
   const storedState = readStoredState();
 
   if (urlState) {
@@ -147,7 +148,6 @@ function getInitialExplorerState(initialCitySlug = null) {
 function syncUrlQuery({
   activeCity,
   activeOutletId,
-  hasDismissedSpot,
   activeCategory,
   activeTag
 }) {
@@ -157,18 +157,6 @@ function syncUrlQuery({
 
   const params = new URLSearchParams();
 
-  if (activeCity) {
-    params.set("city", activeCity);
-  } else {
-    params.set("city", "all");
-  }
-
-  if (activeOutletId) {
-    params.set("spot", activeOutletId);
-  } else if (activeCity && hasDismissedSpot) {
-    params.set("view", "list");
-  }
-
   if (activeCategory && activeCategory !== CATEGORY_ALL_LABEL) {
     params.set("cat", activeCategory);
   }
@@ -177,19 +165,34 @@ function syncUrlQuery({
     params.set("tag", activeTag);
   }
 
+  let basePath = "/explore";
+  if (activeCity && KNOWN_CITY_SLUGS.has(activeCity)) {
+    basePath = activeOutletId
+      ? `/${encodeURIComponent(activeCity)}/${encodeURIComponent(activeOutletId)}`
+      : `/${encodeURIComponent(activeCity)}`;
+  } else if (activeCity) {
+    params.set("city", activeCity);
+    if (activeOutletId) {
+      params.set("spot", activeOutletId);
+    }
+  }
+
   const query = params.toString();
-  const basePath =
-    window.location.pathname === "/" ? "/" : "/explore";
   const nextUrl = `${basePath}${query ? `?${query}` : ""}${window.location.hash}`;
   window.history.replaceState(null, "", nextUrl);
 }
 
 /**
  * Persists the user's current city, selected spot, filters, and map camera
- * in URL query parameters and localStorage so page refreshes stay in place.
+ * in clean URL paths + query parameters and localStorage so refreshes stay in place.
  */
-export function usePersistedExplorerState(initialCitySlug = null) {
-  const [initial] = useState(() => getInitialExplorerState(initialCitySlug));
+export function usePersistedExplorerState(
+  initialCitySlug = null,
+  initialSpotSlug = null
+) {
+  const [initial] = useState(() =>
+    getInitialExplorerState(initialCitySlug, initialSpotSlug)
+  );
 
   const [activeOutletId, setActiveOutletId] = useState(initial.activeOutletId);
   const [hasDismissedSpot, setHasDismissedSpot] = useState(

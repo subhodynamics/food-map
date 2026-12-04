@@ -134,7 +134,7 @@ export default function LandingPage() {
             {sortedCities.length > 0 && (
               <nav className="two-color-cities" aria-label="Cities">
                 {sortedCities.map(city => {
-                  const href = `/explore?city=${encodeURIComponent(city.id)}`;
+                  const href = `/${encodeURIComponent(city.id)}`;
                   return (
                     <a
                       key={city.id}

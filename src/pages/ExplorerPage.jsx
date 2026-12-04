@@ -26,7 +26,10 @@ import {
   unlockAudio
 } from "../utils/sounds";
 
-export default function ExplorerPage({ initialCitySlug = null }) {
+export default function ExplorerPage({
+  initialCitySlug = null,
+  initialSpotSlug = null
+}) {
   const { user, locationState } = useCurrentLocation();
   const {
     activeOutletId,
@@ -44,7 +47,7 @@ export default function ExplorerPage({ initialCitySlug = null }) {
     customViewport,
     setCustomViewport,
     handleCameraChange
-  } = usePersistedExplorerState(initialCitySlug);
+  } = usePersistedExplorerState(initialCitySlug, initialSpotSlug);
   const [sheetState, setSheetState] = useState("half");
   const [isAddSpotOpen, setIsAddSpotOpen] = useState(() => {
     if (typeof window === "undefined") {
@@ -154,9 +157,9 @@ export default function ExplorerPage({ initialCitySlug = null }) {
 
     if (activeOutlet) {
       const cityId = normalizeCityName(activeOutlet.city);
-      const canonicalPath = `/explore?city=${encodeURIComponent(
-        cityId
-      )}&spot=${encodeURIComponent(activeOutlet.id)}`;
+      const canonicalPath = `/${encodeURIComponent(cityId)}/${encodeURIComponent(
+        activeOutlet.id
+      )}`;
 
       applySeoMeta({
         title: `${activeOutlet.name}, ${activeOutlet.neighborhood} (${activeOutlet.city}) — OnSpot`,
@@ -169,7 +172,7 @@ export default function ExplorerPage({ initialCitySlug = null }) {
     }
 
     if (activeCityData) {
-      const canonicalPath = `/explore?city=${encodeURIComponent(activeCityData.id)}`;
+      const canonicalPath = `/${encodeURIComponent(activeCityData.id)}`;
       applySeoMeta({
         title: `Hidden Food Spots in ${activeCityData.name} — OnSpot`,
         description: `${activeCityData.count} curated neighborhood cafes, bakeries, tiffins, and local kitchens in ${activeCityData.name}—with what to order and why locals love each spot.`,

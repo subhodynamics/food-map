@@ -69,7 +69,7 @@ export default async function handler(req, res) {
 
   for (const cityId of Array.from(citySet).sort()) {
     urls.push({
-      loc: `${baseUrl}/explore?city=${encodeURIComponent(cityId)}`,
+      loc: `${baseUrl}/${encodeURIComponent(cityId)}`,
       priority: "0.85",
       changefreq: "weekly"
     });
@@ -83,7 +83,7 @@ export default async function handler(req, res) {
     const lastmodSource = spot.updated_at || spot.created_at;
     const lastmod = lastmodSource ? new Date(lastmodSource).toISOString().split("T")[0] : null;
     urls.push({
-      loc: `${baseUrl}/explore?city=${encodeURIComponent(cityId)}&spot=${encodeURIComponent(spot.id)}`,
+      loc: `${baseUrl}/${encodeURIComponent(cityId)}/${encodeURIComponent(spot.id)}`,
       priority: "0.75",
       changefreq: "monthly",
       lastmod

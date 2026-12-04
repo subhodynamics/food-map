@@ -19,17 +19,22 @@ export function resolveRoute(pathname = "/", search = "") {
     cleanPath === "/colophon" ||
     cleanPath === "/about"
   ) {
-    return { page: "nerdly", citySlug: null };
+    return { page: "nerdly", citySlug: null, spotSlug: null };
   }
 
   if (cleanPath === "/explore") {
-    return { page: "explorer", citySlug: null };
+    return { page: "explorer", citySlug: null, spotSlug: null };
   }
 
   if (cleanPath !== "/") {
-    const segment = cleanPath.slice(1).split("/")[0].toLowerCase();
-    if (KNOWN_CITY_SLUGS.has(segment)) {
-      return { page: "explorer", citySlug: normalizeCityName(segment) };
+    const segments = cleanPath.slice(1).split("/").filter(Boolean);
+    const first = (segments[0] || "").toLowerCase();
+    if (KNOWN_CITY_SLUGS.has(first)) {
+      return {
+        page: "explorer",
+        citySlug: normalizeCityName(first),
+        spotSlug: segments[1] ? decodeURIComponent(segments[1]) : null
+      };
     }
   }
 
@@ -42,10 +47,10 @@ export function resolveRoute(pathname = "/", search = "") {
     params.has("tag") ||
     params.has("add")
   ) {
-    return { page: "explorer", citySlug: null };
+    return { page: "explorer", citySlug: null, spotSlug: null };
   }
 
-  return { page: "landing", citySlug: null };
+  return { page: "landing", citySlug: null, spotSlug: null };
 }
 
 export function navigateTo(url, event) {
