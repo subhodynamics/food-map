@@ -6,7 +6,7 @@ const supabaseAnonKey = (
 
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
 
-const DEFAULT_TIMEOUT_MS = 4500;
+const DEFAULT_TIMEOUT_MS = 3000;
 
 export async function supabaseRest(
   path,

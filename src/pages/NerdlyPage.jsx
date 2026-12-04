@@ -85,11 +85,13 @@ export default function NerdlyPage() {
           <h2>Architecture &amp; stack</h2>
           <dl className="nerdly-specs">
             <div className="nerdly-spec-row">
-              <dt>Frontend</dt>
+              <dt>Frontend &amp; Fonts</dt>
               <dd>
-                React 18 + Vite 7 with plain CSS custom properties and{" "}
-                <code>React.lazy</code> splitting on <code>/explore</code> so{" "}
-                <code>/</code> and <code>/nerdly</code> stay ~194 kB JS (~63 kB
+                React 18 + Vite 7 with plain CSS custom properties, self-hosted{" "}
+                <code>@fontsource/dm-sans</code> Latin <code>.woff2</code>{" "}
+                subsets, and <code>React.lazy</code> splitting on{" "}
+                <code>/explore</code> and <code>AddSpotModal</code> so{" "}
+                <code>/</code> and <code>/nerdly</code> stay ~192 kB JS (~63 kB
                 gzip) without loading WebGL map libraries upfront.
               </dd>
             </div>
@@ -131,11 +133,13 @@ export default function NerdlyPage() {
               </dd>
             </div>
             <div className="nerdly-spec-row">
-              <dt>Serverless &amp; Health</dt>
+              <dt>Hosting &amp; Telemetry</dt>
               <dd>
-                Vercel serverless endpoints for <code>/health</code> (5s
-                timeout Supabase probe, mirrored in local dev/preview via a
-                custom Vite middleware plugin) and <code>/sitemap.xml</code>.
+                Vercel for static hosting, serverless endpoints for{" "}
+                <code>/health</code> (5s Supabase probe, mirrored in Vite
+                dev/preview middleware) and <code>/sitemap.xml</code>, plus{" "}
+                <code>@vercel/analytics</code> and{" "}
+                <code>@vercel/speed-insights/react</code> for Core Web Vitals.
               </dd>
             </div>
           </dl>
@@ -188,22 +192,35 @@ export default function NerdlyPage() {
         <section className="nerdly-block">
           <h2>Design &amp; engineering issues we solved</h2>
           <p>
-            <strong>Slow initial loads &amp; hanging routes:</strong> Originally
-            all routes felt sluggish: <code>@supabase/supabase-js</code> added
-            ~217 kB of extra JS to the entry bundle, database requests had no
-            timeout and wiped initial city state to empty while waiting, Google
-            Fonts blocked first paint in <code>index.html</code>,{" "}
-            <code>/nerdly</code> triggered an extra lazy-chunk roundtrip, and
-            MapLibre stayed blank if a tile host stalled without an HTTP error.
+            <strong>Animated flow storytelling &amp; best-order hierarchy:</strong>{" "}
+            On <code>/</code>, an interactive <code>FlowShowcase</code> cycles
+            through all four product flows (Best order, Find place, Surprise me,
+            and Add spot) with minimal copy and <code>prefers-reduced-motion</code>{" "}
+            support. Inside <code>/explore</code>, <strong>Best thing to order</strong>{" "}
+            sits directly below each spot name and above{" "}
+            <strong>Directions on Google Maps</strong>, and also appears in city
+            list rows and search suggestions.
+          </p>
+          <p>
+            <strong>Slow initial loads &amp; P99 tail latency:</strong>{" "}
+            Initially all routes lagged—<code>@supabase/supabase-js</code> added
+            ~217 kB to the entry bundle, queries had no timeout, external Google
+            Fonts added two network hops, indoor high-accuracy GPS stalled up to
+            8s, rapid map panning wrote synchronously to{" "}
+            <code>localStorage</code>/<code>replaceState</code>,{" "}
+            <code>AddSpotModal</code> loaded eagerly, and Carto tile stalls
+            waited 4.5s before falling back.
             <br />
-            <em>Fix:</em> Replaced the heavy Supabase SDK with a minimal
-            PostgREST <code>fetch</code> helper and a 4.5s{" "}
-            <code>AbortController</code> timeout (cutting the entry bundle from
-            ~411 kB to ~194 kB), hydrated <code>useOutlets</code> immediately
-            from <code>localStorage</code> and bundled local spots, switched
-            Google Fonts to non-blocking preload, bundled <code>/nerdly</code>{" "}
-            directly, preloaded <code>/explore</code> on hover/touch, and added
-            a 4.5s tile-style fallback timer in <code>FoodMap</code>.
+            <em>Fix:</em> Replaced the Supabase SDK with a direct PostgREST{" "}
+            <code>fetch</code> helper and a 3s <code>AbortController</code>{" "}
+            timeout (cutting entry JS from ~411 kB to ~192 kB), self-hosted{" "}
+            <code>DM Sans</code>, added a 5-minute freshness TTL to{" "}
+            <code>onspot:summary-cache:v1</code>, switched geolocation to coarse
+            mode (<code>enableHighAccuracy: false</code>, 3s timeout, 5-min
+            cache), debounced camera persistence by 350ms, lazy-loaded{" "}
+            <code>AddSpotModal</code>, preconnected to{" "}
+            <code>basemaps.cartocdn.com</code>, cut tile fallback to 2.5s, and
+            idle-preloaded <code>/explore</code> from <code>/</code>.
           </p>
           <p>
             <strong>Mobile overflow &amp; sheet ergonomics:</strong> On narrow

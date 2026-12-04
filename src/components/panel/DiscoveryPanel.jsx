@@ -330,8 +330,11 @@ export default function DiscoveryPanel({
                     >
                       <span className="shortlist-row__main">
                         <span className="shortlist-row__title">{outlet.name}</span>
+                        <span className="shortlist-row__order">
+                          Order: {outlet.bestItem}
+                        </span>
                         <span className="shortlist-row__sub">
-                          {outlet.neighborhood} · {outlet.bestItem}
+                          {outlet.neighborhood}
                         </span>
                       </span>
                       <span className="shortlist-row__right">

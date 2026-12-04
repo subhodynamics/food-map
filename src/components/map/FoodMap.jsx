@@ -152,7 +152,7 @@ export default function FoodMap({
         hasFallbackStyleRef.current = true;
         map.setStyle(OSM_FALLBACK_STYLE);
       }
-    }, 4500);
+    }, 2500);
 
     map.on("error", event => {
       const status = event?.error?.status;
