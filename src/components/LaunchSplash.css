@@ -1,0 +1,223 @@
+/* Opener Stage (Extracted from map.css so /explore only loads active map styles) */
+.opener-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 2500;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.opener-stage--exiting {
+  pointer-events: none;
+}
+
+.opener-sheet {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 24px;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  transition:
+    transform 0.46s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.42s ease;
+}
+
+.opener-stage--exiting .opener-sheet {
+  transform: translateY(-28px) scale(0.985);
+  opacity: 0;
+}
+
+.opener-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(17, 17, 17, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(17, 17, 17, 0.045) 1px, transparent 1px);
+  background-size: 48px 48px;
+  background-position: center center;
+  mask-image: radial-gradient(circle at center, #000000 18%, transparent 74%);
+  -webkit-mask-image: radial-gradient(circle at center, #000000 18%, transparent 74%);
+  pointer-events: none;
+}
+
+.opener-crosshair {
+  position: absolute;
+  pointer-events: none;
+  background: rgba(17, 17, 17, 0.08);
+}
+
+.opener-crosshair--h {
+  left: 50%;
+  top: 50%;
+  width: min(520px, 78vw);
+  height: 1px;
+  transform: translate(-50%, -50%);
+  mask-image: linear-gradient(90deg, transparent, #000000 30%, #000000 70%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000000 30%, #000000 70%, transparent);
+}
+
+.opener-crosshair--v {
+  left: 50%;
+  top: 50%;
+  width: 1px;
+  height: min(520px, 68vh);
+  transform: translate(-50%, -50%);
+  mask-image: linear-gradient(180deg, transparent, #000000 30%, #000000 70%, transparent);
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000000 30%, #000000 70%, transparent);
+}
+
+.opener-rings {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.opener-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 999px;
+  transform: translate(-50%, -50%) scale(0.45);
+  opacity: 0;
+}
+
+.opener-ring--inner {
+  width: 220px;
+  height: 220px;
+  border: 1.5px solid rgba(217, 59, 43, 0.45);
+  animation: openerContourExpand 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.24s forwards;
+}
+
+.opener-ring--outer {
+  width: 380px;
+  height: 380px;
+  border: 1px solid rgba(17, 17, 17, 0.14);
+  animation: openerContourExpand 1.05s cubic-bezier(0.22, 1, 0.36, 1) 0.32s forwards;
+}
+
+.opener-center {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+  transition:
+    opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.opener-stage--exiting .opener-center {
+  opacity: 0;
+  transform: translateY(-10px) scale(0.98);
+}
+
+.opener-pin-drop {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  margin-bottom: 4px;
+}
+
+.opener-pin-icon {
+  position: relative;
+  z-index: 1;
+  display: block;
+  animation: openerPinTouchdown 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.opener-pin-shadow {
+  width: 24px;
+  height: 5px;
+  margin-top: -2px;
+  border-radius: 999px;
+  background: rgba(17, 17, 17, 0.14);
+  animation: openerShadowSettle 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.opener-title-mask {
+  overflow: hidden;
+  padding: 2px 4px;
+}
+
+.opener-title {
+  display: inline-block;
+  font-size: clamp(2.35rem, 7vw, 3.1rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  color: var(--ink);
+  animation: openerBaselineRise 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+}
+
+.opener-tagline-mask {
+  overflow: hidden;
+  padding: 2px 4px;
+}
+
+.opener-tagline {
+  margin: 0;
+  font-size: clamp(0.88rem, 2.6vw, 0.98rem);
+  font-weight: 500;
+  color: var(--ink-muted);
+  animation: openerBaselineRise 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.34s both;
+}
+
+@keyframes openerContourExpand {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.42);
+  }
+  25% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0.28;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes openerPinTouchdown {
+  0% {
+    opacity: 0;
+    transform: translateY(-26px) scale(0.9);
+  }
+  72% {
+    opacity: 1;
+    transform: translateY(1px) scale(1);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes openerShadowSettle {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.35);
+  }
+  72% {
+    opacity: 1;
+    transform: scaleX(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes openerBaselineRise {
+  from {
+    opacity: 0;
+    transform: translateY(105%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

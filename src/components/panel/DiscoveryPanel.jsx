@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
 import { GEOLOCATION_STATUS } from "../../constants/explorer";
 import { formatDistance } from "../../utils/distance";
@@ -89,8 +89,24 @@ export default function DiscoveryPanel({
   const sheetRef = useRef(null);
   const dragStartRef = useRef(null);
   const latestHeightRef = useRef(null);
+  const dragRafRef = useRef(null);
   const didDragRef = useRef(false);
-  const [dragHeightPx, setDragHeightPx] = useState(null);
+
+  useEffect(() => {
+    return () => {
+      if (dragRafRef.current) {
+        window.cancelAnimationFrame(dragRafRef.current);
+      }
+    };
+  }, []);
+
+  function clearSheetInlineStyle() {
+    const sheetEl = sheetRef.current;
+    if (!sheetEl) return;
+    sheetEl.style.height = "";
+    sheetEl.style.maxHeight = "";
+    sheetEl.style.transition = "";
+  }
 
   function cycleSheetState() {
     if (didDragRef.current) {
@@ -106,33 +122,37 @@ export default function DiscoveryPanel({
     }
   }
 
-  function handleTouchStart(event) {
+  function handlePointerDown(event) {
+    if (event.button && event.button !== 0) {
+      return;
+    }
     if (event.target.closest(".sheet-summary-actions")) {
       return;
     }
-    const touch = event.touches?.[0];
     const sheetEl = sheetRef.current;
-    if (!touch || !sheetEl) {
+    if (!sheetEl) {
       return;
+    }
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // Ignore synthetic events that lack pointer capture support.
     }
     const currentHeight = sheetEl.getBoundingClientRect().height;
     didDragRef.current = false;
     latestHeightRef.current = currentHeight;
     dragStartRef.current = {
-      startY: touch.clientY,
+      pointerId: event.pointerId,
+      startY: event.clientY,
       startHeight: currentHeight
     };
   }
 
-  function handleTouchMove(event) {
-    if (!dragStartRef.current) {
+  function handlePointerMove(event) {
+    if (!dragStartRef.current || dragStartRef.current.pointerId !== event.pointerId) {
       return;
     }
-    const touch = event.touches?.[0];
-    if (!touch) {
-      return;
-    }
-    const deltaY = dragStartRef.current.startY - touch.clientY;
+    const deltaY = dragStartRef.current.startY - event.clientY;
     if (Math.abs(deltaY) > 6) {
       didDragRef.current = true;
     }
@@ -144,13 +164,33 @@ export default function DiscoveryPanel({
       Math.min(maxHeight, dragStartRef.current.startHeight + deltaY)
     );
     latestHeightRef.current = nextHeight;
-    setDragHeightPx(nextHeight);
+
+    if (!dragRafRef.current) {
+      dragRafRef.current = window.requestAnimationFrame(() => {
+        dragRafRef.current = null;
+        const sheetEl = sheetRef.current;
+        const h = latestHeightRef.current;
+        if (sheetEl && h !== null && dragStartRef.current) {
+          sheetEl.style.transition = "none";
+          sheetEl.style.height = `${h}px`;
+          sheetEl.style.maxHeight = `${h}px`;
+        }
+      });
+    }
   }
 
-  function handleTouchEnd() {
+  function finishPointerDrag(event) {
     if (!dragStartRef.current) {
       return;
     }
+    if (event?.pointerId !== undefined && dragStartRef.current.pointerId !== event.pointerId) {
+      return;
+    }
+    if (dragRafRef.current) {
+      window.cancelAnimationFrame(dragRafRef.current);
+      dragRafRef.current = null;
+    }
+
     const startHeight = dragStartRef.current.startHeight;
     const finalHeight = latestHeightRef.current ?? startHeight;
     const delta = finalHeight - startHeight;
@@ -159,7 +199,7 @@ export default function DiscoveryPanel({
 
     dragStartRef.current = null;
     latestHeightRef.current = null;
-    setDragHeightPx(null);
+    clearSheetInlineStyle();
 
     if (!didDragRef.current) {
       return;
@@ -178,30 +218,27 @@ export default function DiscoveryPanel({
     }
   }
 
-  const dragStyle = dragHeightPx
-    ? {
-        height: `${dragHeightPx}px`,
-        maxHeight: `${dragHeightPx}px`,
-        transition: "none"
-      }
-    : undefined;
-
-  const sortedCities = [...cityCatalog].sort(
-    (left, right) => right.count - left.count || left.name.localeCompare(right.name)
+  const sortedCities = useMemo(
+    () =>
+      [...cityCatalog].sort(
+        (left, right) => right.count - left.count || left.name.localeCompare(right.name)
+      ),
+    [cityCatalog]
   );
 
   return (
     <aside
       ref={sheetRef}
+      aria-label="Curated spots panel"
       className={`floating-card floating-card--${sheetState}`}
-      style={dragStyle}
     >
       <div
         className="sheet-controls"
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
-        onTouchCancel={handleTouchEnd}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={finishPointerDrag}
+        onPointerCancel={finishPointerDrag}
+        onLostPointerCapture={finishPointerDrag}
       >
         <button
           type="button"
@@ -285,6 +322,7 @@ export default function DiscoveryPanel({
                   <button
                     key={category}
                     type="button"
+                    aria-pressed={activeCategory === category}
                     className={`filter-pill ${activeCategory === category ? "filter-pill--dark" : ""}`}
                     onClick={() => onSelectCategory(category)}
                   >
@@ -302,6 +340,7 @@ export default function DiscoveryPanel({
                   <button
                     key={tag}
                     type="button"
+                    aria-pressed={activeTag === tag}
                     className={`filter-pill filter-pill--soft ${activeTag === tag ? "filter-pill--accent" : ""}`}
                     onClick={() => onSelectTag(tag)}
                   >

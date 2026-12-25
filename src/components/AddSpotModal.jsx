@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Map as MapLibreMap, Marker, NavigationControl } from "maplibre-gl";
 
+import {
+  MINI_MAP_STYLE,
+  OSM_FALLBACK_STYLE
+} from "../constants/mapStyles";
 import { submitOutlet } from "../services/outletsService";
 import {
   VALID_PRICE_RANGES,
@@ -25,10 +29,16 @@ const CATEGORIES = [
   "Desserts"
 ];
 
-const MINI_MAP_STYLE =
-  "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json";
-
 const DEFAULT_PIN_CENTER = [12.9716, 77.5946];
+
+const FOCUSABLE_SELECTOR = [
+  'a[href]:not([tabindex="-1"])',
+  'button:not([disabled]):not([tabindex="-1"])',
+  'input:not([disabled]):not([type="hidden"]):not([tabindex="-1"])',
+  'select:not([disabled]):not([tabindex="-1"])',
+  'textarea:not([disabled]):not([tabindex="-1"])',
+  '[tabindex]:not([tabindex="-1"])'
+].join(", ");
 
 function createInitialForm(initialCity, initialCenter) {
   const center = initialCenter || DEFAULT_PIN_CENTER;
@@ -60,6 +70,9 @@ export default function AddSpotModal({
   const mapContainerRef = useRef(null);
   const mapRef = useRef(null);
   const markerRef = useRef(null);
+  const modalRef = useRef(null);
+  const closeBtnRef = useRef(null);
+  const previousFocusRef = useRef(null);
 
   const [form, setForm] = useState(() =>
     createInitialForm(initialCity, initialCenter)
@@ -92,12 +105,28 @@ export default function AddSpotModal({
     const startLat = Number(form.lat) || DEFAULT_PIN_CENTER[0];
     const startLng = Number(form.lng) || DEFAULT_PIN_CENTER[1];
 
+    let hasFallbackStyle = false;
     const map = new MapLibreMap({
       container: mapContainerRef.current,
       style: MINI_MAP_STYLE,
       center: [startLng, startLat],
       zoom: 13,
       attributionControl: false
+    });
+
+    const fallbackTimer = window.setTimeout(() => {
+      if (!hasFallbackStyle && !map.isStyleLoaded()) {
+        hasFallbackStyle = true;
+        map.setStyle(OSM_FALLBACK_STYLE);
+      }
+    }, 2500);
+
+    map.on("error", event => {
+      const status = event?.error?.status;
+      if (!hasFallbackStyle && !map.isStyleLoaded() && (!status || status >= 400)) {
+        hasFallbackStyle = true;
+        map.setStyle(OSM_FALLBACK_STYLE);
+      }
     });
 
     map.addControl(
@@ -140,6 +169,7 @@ export default function AddSpotModal({
     });
 
     return () => {
+      window.clearTimeout(fallbackTimer);
       window.cancelAnimationFrame(resizeFrame);
       marker.remove();
       map.remove();
@@ -155,14 +185,51 @@ export default function AddSpotModal({
       return undefined;
     }
 
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    const focusTimer = window.requestAnimationFrame(() => {
+      closeBtnRef.current?.focus();
+    });
+
     function handleKeyDown(event) {
       if (event.key === "Escape") {
         onClose();
+        return;
+      }
+
+      if (event.key !== "Tab" || !modalRef.current) {
+        return;
+      }
+
+      const focusable = Array.from(
+        modalRef.current.querySelectorAll(FOCUSABLE_SELECTOR)
+      ).filter(el => el.offsetParent !== null && !el.classList.contains("sr-honeypot"));
+
+      if (!focusable.length) {
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
       }
     }
 
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      window.cancelAnimationFrame(focusTimer);
+      window.removeEventListener("keydown", handleKeyDown);
+      if (previousFocusRef.current?.isConnected) {
+        previousFocusRef.current.focus();
+      }
+    };
   }, [isOpen, onClose]);
 
   if (!isOpen) {
@@ -269,7 +336,11 @@ export default function AddSpotModal({
       aria-labelledby="add-spot-title"
       onClick={onClose}
     >
-      <div className="add-spot-modal" onClick={event => event.stopPropagation()}>
+      <div
+        ref={modalRef}
+        className="add-spot-modal"
+        onClick={event => event.stopPropagation()}
+      >
         <div className="add-spot-modal__head">
           <div>
             <h2 id="add-spot-title">Add a hidden spot to OnSpot</h2>
@@ -278,6 +349,7 @@ export default function AddSpotModal({
             </p>
           </div>
           <button
+            ref={closeBtnRef}
             type="button"
             className="modal-close-btn"
             onClick={onClose}
@@ -348,6 +420,7 @@ export default function AddSpotModal({
               <div className="pin-picker-lookup">
                 <input
                   type="text"
+                  aria-label="Search spot or street to place pin"
                   placeholder="Search spot or street to place pin (e.g. Indiranagar 12th Main)"
                   value={lookupQuery}
                   onChange={event => {
@@ -370,17 +443,28 @@ export default function AddSpotModal({
                   {isLocating ? "Locating..." : "Locate pin"}
                 </button>
               </div>
-              {lookupError && <p className="form-error">{lookupError}</p>}
+              {lookupError && (
+                <p className="form-error" role="alert">
+                  {lookupError}
+                </p>
+              )}
 
-              <div ref={mapContainerRef} className="pin-picker-map" />
+              <div
+                ref={mapContainerRef}
+                className="pin-picker-map"
+                role="region"
+                aria-label="Pin location picker map"
+              />
               <div className="pin-picker-coords">
                 <span>Click map or drag the pin to the exact doorway</span>
-                <code>
+                <code aria-label={`Selected coordinates ${form.lat}, ${form.lng}`}>
                   {form.lat}, {form.lng}
                 </code>
               </div>
               {fieldErrors.location && (
-                <p className="form-error">{fieldErrors.location}</p>
+                <p id="err-location" className="form-error" role="alert">
+                  {fieldErrors.location}
+                </p>
               )}
             </div>
 
@@ -391,9 +475,15 @@ export default function AddSpotModal({
                   type="text"
                   placeholder="e.g. Champaca Bookstore & Cafe"
                   value={form.name}
+                  aria-invalid={Boolean(fieldErrors.name)}
+                  aria-describedby={fieldErrors.name ? "err-name" : undefined}
                   onChange={event => updateField("name", event.target.value)}
                 />
-                {fieldErrors.name && <p className="form-error">{fieldErrors.name}</p>}
+                {fieldErrors.name && (
+                  <p id="err-name" className="form-error">
+                    {fieldErrors.name}
+                  </p>
+                )}
               </label>
 
               <label className="form-field">
@@ -402,9 +492,15 @@ export default function AddSpotModal({
                   type="text"
                   placeholder="Bengaluru"
                   value={form.city}
+                  aria-invalid={Boolean(fieldErrors.city)}
+                  aria-describedby={fieldErrors.city ? "err-city" : undefined}
                   onChange={event => updateField("city", event.target.value)}
                 />
-                {fieldErrors.city && <p className="form-error">{fieldErrors.city}</p>}
+                {fieldErrors.city && (
+                  <p id="err-city" className="form-error">
+                    {fieldErrors.city}
+                  </p>
+                )}
               </label>
 
               <label className="form-field">
@@ -413,10 +509,16 @@ export default function AddSpotModal({
                   type="text"
                   placeholder="e.g. Vasanth Nagar"
                   value={form.neighborhood}
+                  aria-invalid={Boolean(fieldErrors.neighborhood)}
+                  aria-describedby={
+                    fieldErrors.neighborhood ? "err-neighborhood" : undefined
+                  }
                   onChange={event => updateField("neighborhood", event.target.value)}
                 />
                 {fieldErrors.neighborhood && (
-                  <p className="form-error">{fieldErrors.neighborhood}</p>
+                  <p id="err-neighborhood" className="form-error">
+                    {fieldErrors.neighborhood}
+                  </p>
                 )}
               </label>
 
@@ -424,6 +526,8 @@ export default function AddSpotModal({
                 <span>Category *</span>
                 <select
                   value={form.category}
+                  aria-invalid={Boolean(fieldErrors.category)}
+                  aria-describedby={fieldErrors.category ? "err-category" : undefined}
                   onChange={event => updateField("category", event.target.value)}
                 >
                   {CATEGORIES.map(category => (
@@ -433,17 +537,20 @@ export default function AddSpotModal({
                   ))}
                 </select>
                 {fieldErrors.category && (
-                  <p className="form-error">{fieldErrors.category}</p>
+                  <p id="err-category" className="form-error">
+                    {fieldErrors.category}
+                  </p>
                 )}
               </label>
 
-              <div className="form-field">
-                <span>Price range *</span>
+              <fieldset className="form-field form-field--fieldset">
+                <legend>Price range *</legend>
                 <div className="price-pill-group">
                   {VALID_PRICE_RANGES.map(price => (
                     <button
                       key={price}
                       type="button"
+                      aria-pressed={form.priceRange === price}
                       className={`chip ${form.priceRange === price ? "chip--active" : ""}`}
                       onClick={() => updateField("priceRange", price)}
                     >
@@ -451,7 +558,7 @@ export default function AddSpotModal({
                     </button>
                   ))}
                 </div>
-              </div>
+              </fieldset>
 
               <label className="form-field">
                 <span>Best order *</span>
@@ -459,10 +566,14 @@ export default function AddSpotModal({
                   type="text"
                   placeholder="e.g. Cold smoked coffee"
                   value={form.bestItem}
+                  aria-invalid={Boolean(fieldErrors.bestItem)}
+                  aria-describedby={fieldErrors.bestItem ? "err-bestItem" : undefined}
                   onChange={event => updateField("bestItem", event.target.value)}
                 />
                 {fieldErrors.bestItem && (
-                  <p className="form-error">{fieldErrors.bestItem}</p>
+                  <p id="err-bestItem" className="form-error">
+                    {fieldErrors.bestItem}
+                  </p>
                 )}
               </label>
 
@@ -472,10 +583,14 @@ export default function AddSpotModal({
                   type="text"
                   placeholder="e.g. Estate pour-overs & quiet corners"
                   value={form.knownFor}
+                  aria-invalid={Boolean(fieldErrors.knownFor)}
+                  aria-describedby={fieldErrors.knownFor ? "err-knownFor" : undefined}
                   onChange={event => updateField("knownFor", event.target.value)}
                 />
                 {fieldErrors.knownFor && (
-                  <p className="form-error">{fieldErrors.knownFor}</p>
+                  <p id="err-knownFor" className="form-error">
+                    {fieldErrors.knownFor}
+                  </p>
                 )}
               </label>
 
@@ -485,9 +600,15 @@ export default function AddSpotModal({
                   type="text"
                   placeholder="e.g. Cozy, minimal, and unhurried"
                   value={form.vibe}
+                  aria-invalid={Boolean(fieldErrors.vibe)}
+                  aria-describedby={fieldErrors.vibe ? "err-vibe" : undefined}
                   onChange={event => updateField("vibe", event.target.value)}
                 />
-                {fieldErrors.vibe && <p className="form-error">{fieldErrors.vibe}</p>}
+                {fieldErrors.vibe && (
+                  <p id="err-vibe" className="form-error">
+                    {fieldErrors.vibe}
+                  </p>
+                )}
               </label>
 
               <label className="form-field form-field--full">
@@ -498,10 +619,16 @@ export default function AddSpotModal({
                   rows={3}
                   placeholder="What makes this place special compared to loud hyped spots?"
                   value={form.whyUnderrated}
+                  aria-invalid={Boolean(fieldErrors.whyUnderrated)}
+                  aria-describedby={
+                    fieldErrors.whyUnderrated ? "err-whyUnderrated" : undefined
+                  }
                   onChange={event => updateField("whyUnderrated", event.target.value)}
                 />
                 {fieldErrors.whyUnderrated && (
-                  <p className="form-error">{fieldErrors.whyUnderrated}</p>
+                  <p id="err-whyUnderrated" className="form-error">
+                    {fieldErrors.whyUnderrated}
+                  </p>
                 )}
               </label>
 
@@ -521,15 +648,25 @@ export default function AddSpotModal({
                   type="text"
                   placeholder="e.g. Subho or r/bangalore"
                   value={form.curatedBy}
+                  aria-invalid={Boolean(fieldErrors.curatedBy)}
+                  aria-describedby={
+                    fieldErrors.curatedBy ? "err-curatedBy" : undefined
+                  }
                   onChange={event => updateField("curatedBy", event.target.value)}
                 />
                 {fieldErrors.curatedBy && (
-                  <p className="form-error">{fieldErrors.curatedBy}</p>
+                  <p id="err-curatedBy" className="form-error">
+                    {fieldErrors.curatedBy}
+                  </p>
                 )}
               </label>
             </div>
 
-            {submitError && <p className="form-error form-error--banner">{submitError}</p>}
+            {submitError && (
+              <p className="form-error form-error--banner" role="alert">
+                {submitError}
+              </p>
+            )}
 
             <div className="modal-actions">
               <button type="button" className="subtle-button" onClick={onClose}>

@@ -1,36 +1,26 @@
 // Five earthy, editorial food-family palettes (no neon rainbows or violet).
 const FAMILY_ROAST = {
   accent: "#6b3a24",
-  badgeBg: "#f2e8df",
-  badgeText: "#562c19",
   markerBg: "#6b3a24"
 };
 
 const FAMILY_SPICE = {
   accent: "#c4451e",
-  badgeBg: "#f7e7e2",
-  badgeText: "#8f2d12",
   markerBg: "#b8401c"
 };
 
 const FAMILY_HERB = {
   accent: "#3b6239",
-  badgeBg: "#e7efe5",
-  badgeText: "#2b4a29",
   markerBg: "#3b6239"
 };
 
 const FAMILY_COAST = {
   accent: "#2b5b6c",
-  badgeBg: "#e4eef2",
-  badgeText: "#1e4553",
   markerBg: "#2b5b6c"
 };
 
 const FAMILY_OCHRE = {
   accent: "#9e5c16",
-  badgeBg: "#f5ecde",
-  badgeText: "#73410d",
   markerBg: "#9e5c16"
 };
 

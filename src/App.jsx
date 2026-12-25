@@ -23,20 +23,10 @@ function getCurrentRoute() {
 
 function ExplorerLoadingShell() {
   return (
-    <div
-      style={{
-        minHeight: "100dvh",
-        display: "grid",
-        placeItems: "center",
-        background: "#eef0f2",
-        color: "#111111"
-      }}
-    >
-      <div style={{ display: "grid", justifyItems: "center", gap: "10px" }}>
+    <div className="explorer-loading">
+      <div className="explorer-loading__inner">
         <OnSpotLogo />
-        <span style={{ fontSize: "0.88rem", color: "#52525b" }}>
-          Opening map...
-        </span>
+        <span className="explorer-loading__label">Opening map...</span>
       </div>
     </div>
   );
