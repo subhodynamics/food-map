@@ -17,50 +17,8 @@ import {
   createSpotMarkerElement,
   createUserLocationElement
 } from "../../assets/icons";
+import { MAP_STYLES, OSM_FALLBACK_STYLE } from "../../constants/mapStyles";
 import { isSoundEnabled, setSoundEnabled } from "../../utils/sounds";
-
-const MAP_STYLES = [
-  {
-    id: "voyager",
-    label: "Crisp",
-    url: "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json"
-  },
-  {
-    id: "positron",
-    label: "Minimal",
-    url: "https://tiles.openfreemap.org/styles/positron"
-  },
-  {
-    id: "liberty",
-    label: "Atlas",
-    url: "https://tiles.openfreemap.org/styles/liberty"
-  },
-  {
-    id: "night",
-    label: "Night",
-    url: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json"
-  }
-];
-
-const OSM_FALLBACK_STYLE = {
-  version: 8,
-  sources: {
-    osm: {
-      type: "raster",
-      tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-      tileSize: 256,
-      attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-    }
-  },
-  layers: [
-    {
-      id: "osm-tiles",
-      type: "raster",
-      source: "osm"
-    }
-  ]
-};
 
 function getDesktopMapPadding() {
   if (typeof window === "undefined") {
@@ -82,14 +40,15 @@ export default function FoodMap({
   onSelectOutlet,
   onSelectCity,
   onClearSelection,
-  onCameraChange
+  onCameraChange,
+  onThemeChange
 }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const hasMountedViewportRef = useRef(false);
   const hasFallbackStyleRef = useRef(false);
   const userMarkerRef = useRef(null);
-  const spotMarkersRef = useRef([]);
+  const spotMarkersRef = useRef(new Map());
   const cityMarkersRef = useRef([]);
   const onSelectOutletRef = useRef(onSelectOutlet);
   const onSelectCityRef = useRef(onSelectCity);
@@ -170,9 +129,15 @@ export default function FoodMap({
 
     window.addEventListener("resize", handleResize);
 
+    const spotMarkers = spotMarkersRef.current;
+
     return () => {
       window.clearTimeout(fallbackTimer);
       window.removeEventListener("resize", handleResize);
+      for (const item of spotMarkers.values()) {
+        item.marker.remove();
+      }
+      spotMarkers.clear();
       map.remove();
       mapRef.current = null;
       hasMountedViewportRef.current = false;
@@ -184,6 +149,7 @@ export default function FoodMap({
   function handleStyleChange(styleOption) {
     setActiveStyleId(styleOption.id);
     setIsLayerMenuOpen(false);
+    onThemeChange?.(styleOption.id === "night" ? "night" : "light");
     if (mapRef.current) {
       hasFallbackStyleRef.current = false;
       mapRef.current.setStyle(styleOption.url);
@@ -248,34 +214,57 @@ export default function FoodMap({
       return undefined;
     }
 
-    const nextMarkers = outlets.map(outlet => {
+    const existing = spotMarkersRef.current;
+    const nextIds = new Set(outlets.map(outlet => outlet.id));
+
+    for (const [id, item] of existing.entries()) {
+      if (!nextIds.has(id)) {
+        item.marker.remove();
+        existing.delete(id);
+      }
+    }
+
+    for (const outlet of outlets) {
+      const current = existing.get(outlet.id);
+      if (current) {
+        current.outlet = outlet;
+        if (current.lat !== outlet.lat || current.lng !== outlet.lng) {
+          current.marker.setLngLat([outlet.lng, outlet.lat]);
+          current.lat = outlet.lat;
+          current.lng = outlet.lng;
+        }
+        continue;
+      }
+
       const element = createSpotMarkerElement(outlet, false);
       const button = element.querySelector(".spot-marker");
+      const entry = {
+        id: outlet.id,
+        outlet,
+        lat: outlet.lat,
+        lng: outlet.lng,
+        element,
+        button,
+        marker: null
+      };
 
       button.addEventListener("click", event => {
         event.stopPropagation();
-        onSelectOutletRef.current(outlet);
+        onSelectOutletRef.current(entry.outlet);
       });
 
-      const marker = new Marker({ element, anchor: "center" })
+      entry.marker = new Marker({ element, anchor: "center" })
         .setLngLat([outlet.lng, outlet.lat])
         .addTo(map);
 
-      return { id: outlet.id, marker, element, button };
-    });
+      existing.set(outlet.id, entry);
+    }
 
-    spotMarkersRef.current = nextMarkers;
-
-    return () => {
-      for (const item of nextMarkers) {
-        item.marker.remove();
-      }
-      spotMarkersRef.current = [];
-    };
+    return undefined;
   }, [outlets]);
 
   useEffect(() => {
-    for (const item of spotMarkersRef.current) {
+    for (const item of spotMarkersRef.current.values()) {
       const isActive = item.id === activeOutletId;
       item.element.classList.toggle("spot-marker-wrap--active", isActive);
       item.button.classList.toggle("spot-marker--active", isActive);

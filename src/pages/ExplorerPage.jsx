@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 
 import DiscoveryPanel from "../components/panel/DiscoveryPanel";
 import MapSearch from "../components/MapSearch";
@@ -20,11 +20,6 @@ import "../styles/map.css";
 import { normalizeCityName } from "../utils/city";
 import { navigateTo } from "../utils/navigation";
 import { applySeoMeta, buildSpotJsonLd } from "../utils/seo";
-import {
-  playClickSound,
-  playSurpriseSound,
-  unlockAudio
-} from "../utils/sounds";
 
 export default function ExplorerPage({
   initialCitySlug = null,
@@ -49,6 +44,9 @@ export default function ExplorerPage({
     handleCameraChange
   } = usePersistedExplorerState(initialCitySlug, initialSpotSlug);
   const [sheetState, setSheetState] = useState("half");
+  const [mapTheme, setMapTheme] = useState("light");
+  const appShellRef = useRef(null);
+  const topOverlayRef = useRef(null);
   const [isAddSpotOpen, setIsAddSpotOpen] = useState(() => {
     if (typeof window === "undefined") {
       return false;
@@ -64,28 +62,31 @@ export default function ExplorerPage({
   }, []);
 
   useEffect(() => {
-    function handleFirstUnlock() {
-      unlockAudio();
+    const headerEl = topOverlayRef.current;
+    const shellEl = appShellRef.current;
+    if (!headerEl || !shellEl) {
+      return undefined;
     }
 
-    function handleGlobalButtonClick(event) {
-      unlockAudio();
-      const target = event.target?.closest?.("button, a[href]");
-      if (!target || target.disabled) {
-        return;
-      }
-      if (target.classList.contains("surprise-btn")) {
-        playSurpriseSound();
-        return;
-      }
-      playClickSound();
+    function syncTopHeight() {
+      const rect = headerEl.getBoundingClientRect();
+      shellEl.style.setProperty(
+        "--top-overlay-bottom",
+        `${Math.ceil(rect.bottom)}px`
+      );
     }
 
-    window.addEventListener("pointerdown", handleFirstUnlock, { passive: true });
-    document.addEventListener("click", handleGlobalButtonClick, true);
+    syncTopHeight();
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", syncTopHeight);
+      return () => window.removeEventListener("resize", syncTopHeight);
+    }
+    const observer = new ResizeObserver(syncTopHeight);
+    observer.observe(headerEl);
+    window.addEventListener("resize", syncTopHeight);
     return () => {
-      window.removeEventListener("pointerdown", handleFirstUnlock);
-      document.removeEventListener("click", handleGlobalButtonClick, true);
+      observer.disconnect();
+      window.removeEventListener("resize", syncTopHeight);
     };
   }, []);
 
@@ -340,7 +341,74 @@ export default function ExplorerPage({
   }
 
   return (
-    <div className="app-shell app-shell--ready">
+    <div
+      ref={appShellRef}
+      className="app-shell app-shell--ready"
+      data-map-theme={mapTheme}
+    >
+      <header ref={topOverlayRef} className="top-overlay">
+        <div className="top-overlay__left">
+          <a
+            href="/"
+            onClick={event => navigateTo("/", event)}
+            className="brand-pill-btn"
+            aria-label="OnSpot overview"
+          >
+            <OnSpotLogo />
+          </a>
+        </div>
+
+        <div className="top-overlay__center">
+          <MapSearch
+            cityOptions={cityCatalog}
+            searchableOutlets={searchableOutlets}
+            onPlaceSelect={handleAreaSearch}
+            onSelectSpot={focusOutlet}
+          />
+          {cityCatalog.length > 0 && (
+            <nav className="city-bar" aria-label="Cities">
+              <button
+                type="button"
+                aria-pressed={!activeCity}
+                className={`city-bar__pill ${!activeCity ? "city-bar__pill--active" : ""}`}
+                onClick={resetArea}
+              >
+                All India
+              </button>
+              {cityCatalog.map(city => (
+                <button
+                  key={city.id}
+                  type="button"
+                  aria-pressed={activeCity === city.id}
+                  className={`city-bar__pill ${activeCity === city.id ? "city-bar__pill--active" : ""}`}
+                  onClick={() => exploreCity(city)}
+                >
+                  <span>{city.name}</span>
+                  <span className="city-bar__count">{city.count}</span>
+                </button>
+              ))}
+            </nav>
+          )}
+        </div>
+
+        <div className="top-overlay__right">
+          <button
+            type="button"
+            className="top-add-btn"
+            onClick={() => setIsAddSpotOpen(true)}
+          >
+            + Add spot
+          </button>
+          <button
+            type="button"
+            className="surprise-btn"
+            onClick={handleSurpriseMe}
+          >
+            Surprise me
+          </button>
+        </div>
+      </header>
+
       <main className="map-stage">
         <FoodMap
           viewport={viewport}
@@ -353,68 +421,8 @@ export default function ExplorerPage({
           onSelectCity={exploreCity}
           onClearSelection={dismissActiveOutlet}
           onCameraChange={handleCameraChange}
+          onThemeChange={setMapTheme}
         />
-
-        <header className="top-overlay">
-          <div className="top-overlay__left">
-            <a
-              href="/"
-              onClick={event => navigateTo("/", event)}
-              className="brand-pill-btn"
-              aria-label="OnSpot overview"
-            >
-              <OnSpotLogo />
-            </a>
-          </div>
-
-          <div className="top-overlay__center">
-            <MapSearch
-              cityOptions={cityCatalog}
-              searchableOutlets={searchableOutlets}
-              onPlaceSelect={handleAreaSearch}
-              onSelectSpot={focusOutlet}
-            />
-            {cityCatalog.length > 0 && (
-              <nav className="city-bar" aria-label="Cities">
-                <button
-                  type="button"
-                  className={`city-bar__pill ${!activeCity ? "city-bar__pill--active" : ""}`}
-                  onClick={resetArea}
-                >
-                  All India
-                </button>
-                {cityCatalog.map(city => (
-                  <button
-                    key={city.id}
-                    type="button"
-                    className={`city-bar__pill ${activeCity === city.id ? "city-bar__pill--active" : ""}`}
-                    onClick={() => exploreCity(city)}
-                  >
-                    <span>{city.name}</span>
-                    <span className="city-bar__count">{city.count}</span>
-                  </button>
-                ))}
-              </nav>
-            )}
-          </div>
-
-          <div className="top-overlay__right">
-            <button
-              type="button"
-              className="top-add-btn"
-              onClick={() => setIsAddSpotOpen(true)}
-            >
-              + Add spot
-            </button>
-            <button
-              type="button"
-              className="surprise-btn"
-              onClick={handleSurpriseMe}
-            >
-              Surprise me
-            </button>
-          </div>
-        </header>
 
         <DiscoveryPanel
           cityCatalog={cityCatalog}

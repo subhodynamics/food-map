@@ -2,6 +2,7 @@ const SOUND_STORAGE_KEY = "onspot:sound-enabled";
 
 let sharedAudioCtx = null;
 let cachedOpenerWavUrl = null;
+let cachedClickBuffer = null;
 
 function getAudioContext() {
   if (typeof window === "undefined") {
@@ -58,11 +59,34 @@ export async function ensureAudioRunning() {
   return ctx.state === "running" ? ctx : null;
 }
 
+function getClickBuffer(ctx) {
+  const duration = 0.013;
+  if (!cachedClickBuffer || cachedClickBuffer.sampleRate !== ctx.sampleRate) {
+    const sampleCount = Math.max(1, Math.floor(ctx.sampleRate * duration));
+    const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+
+    for (let i = 0; i < sampleCount; i += 1) {
+      const env = Math.pow(1 - i / sampleCount, 2.4);
+      data[i] = (Math.random() * 2 - 1) * env;
+    }
+    cachedClickBuffer = buffer;
+  }
+  return cachedClickBuffer;
+}
+
 export function unlockAudio() {
+  if (!isSoundEnabled()) {
+    return null;
+  }
   const ctx = getAudioContext();
-  if (ctx && ctx.state === "suspended") {
+  if (!ctx) {
+    return null;
+  }
+  if (ctx.state === "suspended") {
     ctx.resume().catch(() => {});
   }
+  getClickBuffer(ctx);
   return ctx;
 }
 
@@ -163,27 +187,21 @@ function getOpenerWavUrl() {
 }
 
 // Crisp, muted mechanical detent tap (wooden/ceramic key feel)
-export async function playClickSound() {
+export function playClickSound() {
   if (!isSoundEnabled()) {
     return;
   }
-  const ctx = await ensureAudioRunning();
+  const ctx = getAudioContext();
   if (!ctx) {
     return;
   }
-
-  const duration = 0.013;
-  const sampleCount = Math.max(1, Math.floor(ctx.sampleRate * duration));
-  const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-
-  for (let i = 0; i < sampleCount; i += 1) {
-    const env = Math.pow(1 - i / sampleCount, 2.4);
-    data[i] = (Math.random() * 2 - 1) * env;
+  if (ctx.state === "suspended") {
+    ctx.resume().catch(() => {});
   }
 
+  const duration = 0.013;
   const source = ctx.createBufferSource();
-  source.buffer = buffer;
+  source.buffer = getClickBuffer(ctx);
 
   const filter = ctx.createBiquadFilter();
   filter.type = "bandpass";
@@ -203,13 +221,16 @@ export async function playClickSound() {
   source.stop(now + duration + 0.004);
 }
 
-export async function playSurpriseSound() {
+export function playSurpriseSound() {
   if (!isSoundEnabled()) {
     return;
   }
-  const ctx = await ensureAudioRunning();
+  const ctx = getAudioContext();
   if (!ctx) {
     return;
+  }
+  if (ctx.state === "suspended") {
+    ctx.resume().catch(() => {});
   }
 
   playClickSound();
