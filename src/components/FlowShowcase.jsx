@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const FLOWS = [
   {
@@ -35,9 +35,28 @@ function prefersReducedMotion() {
 export default function FlowShowcase({ sampleSpot, cityName = "Bengaluru" }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const [isVisible, setIsVisible] = useState(true);
+  const stageRef = useRef(null);
+  const tabRefs = useRef([]);
+  const pinnedByUserRef = useRef(false);
 
   useEffect(() => {
-    if (isPaused || prefersReducedMotion()) {
+    const el = stageRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      return undefined;
+    }
+    const observer = new IntersectionObserver(
+      entries => {
+        setIsVisible(entries[0]?.isIntersecting ?? true);
+      },
+      { threshold: 0.1 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (isPaused || !isVisible || prefersReducedMotion()) {
       return undefined;
     }
 
@@ -46,20 +65,53 @@ export default function FlowShowcase({ sampleSpot, cityName = "Bengaluru" }) {
     }, 3600);
 
     return () => window.clearInterval(timer);
-  }, [isPaused]);
+  }, [isPaused, isVisible]);
 
   const activeFlow = FLOWS[activeIndex];
   const spotName = sampleSpot?.name || "Mara Coffee & Roasters";
   const spotArea = sampleSpot?.neighborhood || "Koramangala";
   const spotOrder = sampleSpot?.bestItem || "House pour-over";
 
+  function handleTabKeyDown(event, idx) {
+    let nextIdx = null;
+    if (event.key === "ArrowRight") {
+      nextIdx = (idx + 1) % FLOWS.length;
+    } else if (event.key === "ArrowLeft") {
+      nextIdx = (idx - 1 + FLOWS.length) % FLOWS.length;
+    } else if (event.key === "Home") {
+      nextIdx = 0;
+    } else if (event.key === "End") {
+      nextIdx = FLOWS.length - 1;
+    }
+    if (nextIdx === null) {
+      return;
+    }
+    event.preventDefault();
+    pinnedByUserRef.current = true;
+    setActiveIndex(nextIdx);
+    setIsPaused(true);
+    tabRefs.current[nextIdx]?.focus();
+  }
+
   return (
     <div
-      className="flow-stage"
+      ref={stageRef}
+      className={`flow-stage ${!isVisible ? "flow-stage--offscreen" : ""}`}
       onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
+      onMouseLeave={() => {
+        if (!pinnedByUserRef.current) {
+          setIsPaused(false);
+        }
+      }}
       onFocus={() => setIsPaused(true)}
-      onBlur={() => setIsPaused(false)}
+      onBlur={event => {
+        if (
+          !event.currentTarget.contains(event.relatedTarget) &&
+          !pinnedByUserRef.current
+        ) {
+          setIsPaused(false);
+        }
+      }}
       aria-label="How OnSpot works"
     >
       <div className="flow-tabs" role="tablist" aria-label="Product flows">
@@ -68,17 +120,25 @@ export default function FlowShowcase({ sampleSpot, cityName = "Bengaluru" }) {
           return (
             <button
               key={flow.id}
+              ref={el => {
+                tabRefs.current[idx] = el;
+              }}
+              id={`flow-tab-${flow.id}`}
               type="button"
               role="tab"
               aria-selected={isActive}
+              aria-controls={`flow-panel-${flow.id}`}
+              tabIndex={isActive ? 0 : -1}
               className={`flow-tab ${isActive ? "flow-tab--active" : ""}`}
+              onKeyDown={event => handleTabKeyDown(event, idx)}
               onClick={() => {
+                pinnedByUserRef.current = true;
                 setActiveIndex(idx);
                 setIsPaused(true);
               }}
             >
               <span>{flow.label}</span>
-              {isActive && !isPaused && (
+              {isActive && !isPaused && isVisible && (
                 <span className="flow-tab__bar" aria-hidden="true" />
               )}
             </button>
@@ -86,7 +146,13 @@ export default function FlowShowcase({ sampleSpot, cityName = "Bengaluru" }) {
         })}
       </div>
 
-      <div className="flow-canvas" key={activeFlow.id}>
+      <div
+        className="flow-canvas"
+        key={activeFlow.id}
+        role="tabpanel"
+        id={`flow-panel-${activeFlow.id}`}
+        aria-labelledby={`flow-tab-${activeFlow.id}`}
+      >
         {activeFlow.id === "order" && (
           <div className="anim-scene anim-order">
             <div className="anim-order__card">
@@ -118,7 +184,7 @@ export default function FlowShowcase({ sampleSpot, cityName = "Bengaluru" }) {
                     strokeDasharray="130"
                     className="anim-route-path"
                   />
-                  <circle cx="114" cy="6" r="4" fill="#d93b2b" />
+                  <circle cx="114" cy="6" r="4" fill="var(--accent)" />
                 </svg>
               </div>
             </div>

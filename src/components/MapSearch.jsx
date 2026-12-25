@@ -14,6 +14,7 @@ export default function MapSearch({
   const [isOpen, setIsOpen] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
   const [error, setError] = useState("");
+  const [highlightedIndex, setHighlightedIndex] = useState(-1);
 
   useEffect(() => {
     function handleOutsidePointer(event) {
@@ -40,6 +41,50 @@ export default function MapSearch({
         })
         .slice(0, 6)
     : [];
+
+  const allOptions = [
+    ...matchingSpots.map(spot => ({ id: `spot-${spot.id}`, type: "spot", spot })),
+    ...matchingCities.map(city => ({ id: `city-${city.id}`, type: "city", city })),
+    ...(query ? [{ id: "search-place", type: "search" }] : [])
+  ];
+
+  const activeIndex =
+    highlightedIndex >= 0 && highlightedIndex < allOptions.length
+      ? highlightedIndex
+      : -1;
+  const activeOption = activeIndex >= 0 ? allOptions[activeIndex] : null;
+
+  function selectSpotOption(spot) {
+    onSelectSpot(spot);
+    setSearchText(spot.name);
+    setIsOpen(false);
+    setHighlightedIndex(-1);
+  }
+
+  function selectCityOption(city) {
+    onPlaceSelect({
+      lat: city.center[0],
+      lng: city.center[1],
+      city: city.name,
+      label: city.name
+    });
+    setSearchText(city.name);
+    setIsOpen(false);
+    setHighlightedIndex(-1);
+  }
+
+  function activateOption(option) {
+    if (!option) {
+      return;
+    }
+    if (option.type === "spot") {
+      selectSpotOption(option.spot);
+    } else if (option.type === "city") {
+      selectCityOption(option.city);
+    } else {
+      searchPlace();
+    }
+  }
 
   async function searchPlace() {
     const trimmedSearch = searchText.trim();
@@ -133,11 +178,42 @@ export default function MapSearch({
 
   function handleSubmit(event) {
     event.preventDefault();
+    if (activeOption) {
+      activateOption(activeOption);
+      return;
+    }
     searchPlace();
   }
 
   const showDropdown =
     isOpen && (matchingCities.length > 0 || matchingSpots.length > 0 || query.length > 0 || Boolean(error));
+
+  function handleInputKeyDown(event) {
+    if (event.key === "Escape") {
+      setIsOpen(false);
+      setHighlightedIndex(-1);
+      inputRef.current?.blur();
+      return;
+    }
+    if (!allOptions.length) {
+      return;
+    }
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setIsOpen(true);
+      setHighlightedIndex(prev => (prev + 1) % allOptions.length);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setIsOpen(true);
+      setHighlightedIndex(prev => (prev <= 0 ? allOptions.length - 1 : prev - 1));
+    } else if (event.key === "Home" && showDropdown) {
+      event.preventDefault();
+      setHighlightedIndex(0);
+    } else if (event.key === "End" && showDropdown) {
+      event.preventDefault();
+      setHighlightedIndex(allOptions.length - 1);
+    }
+  }
 
   return (
     <div ref={containerRef} className="top-search-wrap">
@@ -161,20 +237,22 @@ export default function MapSearch({
         <input
           ref={inputRef}
           type="text"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-controls="map-search-listbox"
+          aria-activedescendant={
+            showDropdown && activeOption ? `map-search-opt-${activeOption.id}` : undefined
+          }
           placeholder="Search cities, neighborhoods, or spots..."
           value={searchText}
           onFocus={() => setIsOpen(true)}
           onChange={event => {
             setSearchText(event.target.value);
             setIsOpen(true);
+            setHighlightedIndex(-1);
             if (error) setError("");
           }}
-          onKeyDown={event => {
-            if (event.key === "Escape") {
-              setIsOpen(false);
-              inputRef.current?.blur();
-            }
-          }}
+          onKeyDown={handleInputKeyDown}
           aria-label="Search places, cities, or hidden food spots"
           aria-expanded={showDropdown}
         />
@@ -186,6 +264,7 @@ export default function MapSearch({
             onClick={() => {
               setSearchText("");
               setError("");
+              setHighlightedIndex(-1);
               inputRef.current?.focus();
             }}
             aria-label="Clear search"
@@ -209,80 +288,110 @@ export default function MapSearch({
       </form>
 
       {showDropdown && (
-        <div className="search-dropdown" role="listbox" aria-label="Search suggestions">
-          {error && <p className="search-dropdown__error">{error}</p>}
+        <div
+          id="map-search-listbox"
+          className="search-dropdown"
+          role="listbox"
+          aria-label="Search suggestions"
+        >
+          {error && (
+            <p className="search-dropdown__error" role="alert">
+              {error}
+            </p>
+          )}
 
           {matchingSpots.length > 0 && (
-            <div className="search-dropdown__group">
-              <p className="search-dropdown__label">Hidden spots</p>
-              {matchingSpots.map(spot => (
-                <button
-                  key={spot.id}
-                  type="button"
-                  className="search-dropdown__item"
-                  onClick={() => {
-                    onSelectSpot(spot);
-                    setSearchText(spot.name);
-                    setIsOpen(false);
-                  }}
-                >
-                  <span className="search-dropdown__title">
-                    {spot.name}
-                    {spot.bestItem ? (
-                      <span className="search-dropdown__order">
-                        {" "}
-                        · Order: {spot.bestItem}
-                      </span>
-                    ) : null}
-                  </span>
-                  <span className="search-dropdown__meta">
-                    <span>
-                      {spot.neighborhood}, {spot.city}
+            <div
+              className="search-dropdown__group"
+              role="group"
+              aria-labelledby="search-group-spots"
+            >
+              <p id="search-group-spots" className="search-dropdown__label">
+                Hidden spots
+              </p>
+              {matchingSpots.map((spot, idx) => {
+                const isSelected = activeIndex === idx;
+                return (
+                  <button
+                    key={spot.id}
+                    id={`map-search-opt-spot-${spot.id}`}
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    className={`search-dropdown__item ${isSelected ? "search-dropdown__item--active" : ""}`}
+                    onClick={() => selectSpotOption(spot)}
+                  >
+                    <span className="search-dropdown__title">
+                      {spot.name}
+                      {spot.bestItem ? (
+                        <span className="search-dropdown__order">
+                          {" "}
+                          · Order: {spot.bestItem}
+                        </span>
+                      ) : null}
                     </span>
-                    <span className="search-dropdown__cat">{spot.category}</span>
-                  </span>
-                </button>
-              ))}
+                    <span className="search-dropdown__meta">
+                      <span>
+                        {spot.neighborhood}, {spot.city}
+                      </span>
+                      <span className="search-dropdown__cat">{spot.category}</span>
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           )}
 
           {matchingCities.length > 0 && (
-            <div className="search-dropdown__group">
-              <p className="search-dropdown__label">
+            <div
+              className="search-dropdown__group"
+              role="group"
+              aria-labelledby="search-group-cities"
+            >
+              <p id="search-group-cities" className="search-dropdown__label">
                 {query ? "Cities" : "Curated cities"}
               </p>
-              {matchingCities.map(city => (
-                <button
-                  key={city.id}
-                  type="button"
-                  className="search-dropdown__item"
-                  onClick={() => {
-                    onPlaceSelect({
-                      lat: city.center[0],
-                      lng: city.center[1],
-                      city: city.name,
-                      label: city.name
-                    });
-                    setSearchText(city.name);
-                    setIsOpen(false);
-                  }}
-                >
-                  <span className="search-dropdown__title">{city.name}</span>
-                  <span className="search-dropdown__meta">{city.count} curated spots</span>
-                </button>
-              ))}
+              {matchingCities.map((city, idx) => {
+                const optionIndex = matchingSpots.length + idx;
+                const isSelected = activeIndex === optionIndex;
+                return (
+                  <button
+                    key={city.id}
+                    id={`map-search-opt-city-${city.id}`}
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    className={`search-dropdown__item ${isSelected ? "search-dropdown__item--active" : ""}`}
+                    onClick={() => selectCityOption(city)}
+                  >
+                    <span className="search-dropdown__title">{city.name}</span>
+                    <span className="search-dropdown__meta">
+                      {city.count} curated spots
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           )}
 
           {query && (
             <button
+              id="map-search-opt-search-place"
               type="button"
-              className="search-dropdown__item search-dropdown__item--action"
+              role="option"
+              aria-selected={activeIndex === allOptions.length - 1}
+              className={`search-dropdown__item search-dropdown__item--action ${
+                activeIndex === allOptions.length - 1
+                  ? "search-dropdown__item--active"
+                  : ""
+              }`}
               onClick={searchPlace}
               disabled={isSearching}
             >
               <span className="search-dropdown__title">
-                {isSearching ? `Searching "${searchText.trim()}"...` : `Find "${searchText.trim()}" on map`}
+                {isSearching
+                  ? `Searching "${searchText.trim()}"...`
+                  : `Find "${searchText.trim()}" on map`}
               </span>
               <span className="search-dropdown__meta">Press Enter</span>
             </button>

@@ -1,14 +1,14 @@
 /* Two-Color Minimal Landing (/) and Nerdly (/nerdly) */
 
 .two-color-page {
-  --tc-paper: #faf9f6;
-  --tc-ink: #111111;
-  --tc-accent: #d93b2b;
-  --tc-accent-ink: #9f2317;
-  --tc-accent-hover: #be3123;
+  --tc-paper: var(--paper);
+  --tc-ink: var(--ink);
+  --tc-accent: var(--accent);
+  --tc-accent-ink: var(--accent-ink);
+  --tc-accent-hover: var(--accent-hover);
   --tc-ink-soft: rgba(17, 17, 17, 0.72);
-  --tc-line: rgba(17, 17, 17, 0.16);
-  --tc-tint: rgba(17, 17, 17, 0.05);
+  --tc-line: var(--line-subtle);
+  --tc-tint: var(--line-tint);
 
   min-height: 100dvh;
   width: 100%;
@@ -162,17 +162,17 @@
 .two-color-city-pill:hover {
   background: var(--tc-accent);
   border-color: var(--tc-accent);
-  color: #ffffff;
+  color: var(--on-accent);
 }
 
 .two-color-city-pill:hover .two-color-city-pill__count {
-  opacity: 0.9;
+  color: var(--on-accent);
 }
 
 .two-color-city-pill__count {
   font-variant-numeric: tabular-nums;
   font-size: 0.8rem;
-  opacity: 0.65;
+  color: var(--ink-muted);
 }
 
 .two-color-trust {
@@ -240,8 +240,12 @@
   animation: flowProgress 3.6s linear forwards;
 }
 
+.flow-stage--offscreen * {
+  animation-play-state: paused !important;
+}
+
 .flow-canvas {
-  height: 276px;
+  min-height: 276px;
   border-radius: 12px;
   border: 1px solid var(--tc-line);
   background-image: radial-gradient(rgba(17, 17, 17, 0.12) 1px, transparent 1px);
@@ -249,7 +253,7 @@
   padding: 16px;
   display: grid;
   place-items: center;
-  overflow: hidden;
+  overflow-x: clip;
 }
 
 .anim-scene {
@@ -817,19 +821,19 @@
   }
 }
 
-/* Nerdly (/nerdly) — kept clean in two colors */
+/* Nerdly (/nerdly) — unified with :root palette */
 .editorial-page {
   min-height: 100dvh;
   width: 100%;
   overflow-x: clip;
   display: flex;
   flex-direction: column;
-  background: #faf9f6;
-  color: #111111;
+  background: var(--paper);
+  color: var(--ink);
 }
 
 .editorial-header {
-  border-bottom: 1px solid rgba(17, 17, 17, 0.14);
+  border-bottom: 1px solid var(--line-subtle);
 }
 
 .editorial-header__inner {
@@ -851,12 +855,12 @@
 .editorial-nav__link {
   font-size: 0.92rem;
   font-weight: 500;
-  color: rgba(17, 17, 17, 0.72);
+  color: var(--ink-soft);
   text-decoration: none;
 }
 
 .editorial-nav__link:hover {
-  color: #111111;
+  color: var(--ink);
 }
 
 .editorial-nav__cta {
@@ -864,8 +868,8 @@
   align-items: center;
   padding: 8px 15px;
   border-radius: 8px;
-  background: #111111;
-  color: #faf9f6;
+  background: var(--ink);
+  color: var(--paper);
   font-size: 0.9rem;
   font-weight: 600;
   text-decoration: none;
@@ -882,7 +886,7 @@
 /* Shared Minimal Footer (/ and /nerdly) */
 .site-footer {
   width: 100%;
-  border-top: 1px solid rgba(17, 17, 17, 0.14);
+  border-top: 1px solid var(--line-subtle);
 }
 
 .site-footer__inner {
@@ -902,7 +906,7 @@
   align-items: center;
   gap: 8px;
   font-weight: 600;
-  color: rgba(17, 17, 17, 0.72);
+  color: var(--ink-soft);
 }
 
 .site-footer__links {
@@ -914,14 +918,14 @@
 
 .site-footer__links a {
   font-weight: 600;
-  color: #111111;
+  color: var(--ink);
   text-decoration: none;
-  padding: 4px 0;
+  padding: 6px 2px;
   transition: color 0.14s ease;
 }
 
 .site-footer__links a:hover {
-  color: #d93b2b;
+  color: var(--accent-ink);
 }
 
 .nerdly-title {
@@ -936,13 +940,13 @@
   margin: 18px 0 0;
   font-size: 1.08rem;
   line-height: 1.65;
-  color: rgba(17, 17, 17, 0.75);
+  color: var(--ink-soft);
 }
 
 .nerdly-block {
   margin-top: 40px;
   padding-top: 28px;
-  border-top: 1px solid rgba(17, 17, 17, 0.14);
+  border-top: 1px solid var(--line-subtle);
 }
 
 .nerdly-block h2 {
@@ -956,7 +960,7 @@
   margin: 0 0 14px;
   font-size: 0.98rem;
   line-height: 1.7;
-  color: rgba(17, 17, 17, 0.75);
+  color: var(--ink-soft);
 }
 
 .nerdly-block code {
@@ -965,14 +969,14 @@
   overflow-wrap: anywhere;
   padding: 2px 6px;
   border-radius: 4px;
-  background: rgba(17, 17, 17, 0.05);
-  border: 1px solid rgba(17, 17, 17, 0.14);
-  color: #111111;
+  background: var(--line-tint);
+  border: 1px solid var(--line-subtle);
+  color: var(--ink);
 }
 
 .nerdly-specs {
   margin: 16px 0 0;
-  border-top: 1px solid rgba(17, 17, 17, 0.14);
+  border-top: 1px solid var(--line-subtle);
 }
 
 .nerdly-spec-row {
@@ -980,18 +984,18 @@
   grid-template-columns: 180px minmax(0, 1fr);
   gap: 16px;
   padding: 12px 0;
-  border-bottom: 1px solid rgba(17, 17, 17, 0.14);
+  border-bottom: 1px solid var(--line-subtle);
   font-size: 0.92rem;
 }
 
 .nerdly-spec-row dt {
   font-weight: 600;
-  color: #111111;
+  color: var(--ink);
 }
 
 .nerdly-spec-row dd {
   margin: 0;
-  color: rgba(17, 17, 17, 0.75);
+  color: var(--ink-soft);
   line-height: 1.55;
 }
 
@@ -999,16 +1003,74 @@
 .nerdly-diagram {
   margin: 22px 0 0;
   padding: 16px 18px;
-  border: 1px solid rgba(17, 17, 17, 0.16);
+  border: 1px solid var(--line-subtle);
   border-radius: 12px;
-  background: #faf9f6;
+  background: var(--paper);
 }
 
 .nerdly-diagram__caption {
   margin: 0 0 14px;
   font-size: 0.8rem;
   font-weight: 700;
-  color: #111111;
+  color: var(--ink);
+}
+
+.nerdly-diagram__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 10px;
+}
+
+.nerdly-diagram__head .nerdly-diagram__caption {
+  margin: 0;
+}
+
+.nerdly-diagram__note {
+  margin: 0 0 14px;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.nerdly-step-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.nerdly-step-pill {
+  min-height: 32px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.nerdly-step-pill:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.nerdly-step-pill--active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+
+.nerdly-step-pill--active:hover {
+  color: var(--paper);
+}
+
+.nerdly-diagram--paused * {
+  animation-play-state: paused !important;
 }
 
 .nerdly-bars {
@@ -1019,6 +1081,11 @@
 .nerdly-bar-row {
   display: grid;
   gap: 5px;
+  transition: opacity 0.24s ease;
+}
+
+.nerdly-bar-row--idle {
+  opacity: 0.45;
 }
 
 .nerdly-bar-row__head {
@@ -1034,13 +1101,13 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.76rem;
   font-variant-numeric: tabular-nums;
-  color: rgba(17, 17, 17, 0.72);
+  color: var(--ink-soft);
 }
 
 .nerdly-bar-track {
   height: 8px;
   border-radius: 999px;
-  background: rgba(17, 17, 17, 0.08);
+  background: var(--line-tint);
   overflow: hidden;
 }
 
@@ -1048,13 +1115,13 @@
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: #111111;
+  background: var(--ink);
   transform-origin: left center;
-  animation: barGrow 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+  transition: width 0.45s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .nerdly-bar-fill--accent {
-  background: #d93b2b;
+  background: var(--accent);
 }
 
 .nerdly-flow {
@@ -1068,26 +1135,36 @@
   flex: 1 1 0;
   min-width: 0;
   padding: 10px 12px;
-  border: 1px solid rgba(17, 17, 17, 0.22);
+  border: 1px solid var(--border-strong);
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--surface);
   display: grid;
   gap: 2px;
+  transition: border-color 0.24s ease, background-color 0.24s ease, opacity 0.24s ease;
 }
 
 .nerdly-flow__node strong {
   font-size: 0.82rem;
-  color: #111111;
+  color: var(--ink);
 }
 
 .nerdly-flow__node span {
   font-size: 0.73rem;
-  color: rgba(17, 17, 17, 0.68);
+  color: var(--ink-muted);
+}
+
+.nerdly-flow__node--lit {
+  border-color: var(--ink);
+}
+
+.nerdly-flow__node--dim {
+  opacity: 0.48;
+  border-style: dashed;
 }
 
 .nerdly-flow__node--accent {
-  border-color: #d93b2b;
-  background: rgba(217, 59, 43, 0.06);
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .nerdly-flow__node--muted {
@@ -1104,11 +1181,321 @@
   flex: 0 0 38px;
   width: 38px;
   height: 16px;
-  color: rgba(17, 17, 17, 0.45);
+  color: var(--ink-muted);
 }
 
 .nerdly-dash-line {
   animation: dashFlow 1.4s linear infinite;
+}
+
+.nerdly-packet {
+  animation: packetSlide 1.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.nerdly-packet--delay {
+  animation-delay: 0.45s;
+}
+
+/* Distance & URL Sync Diagram */
+.nerdly-geo-grid {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+}
+
+.nerdly-radar-box {
+  position: relative;
+  height: 144px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.nerdly-radar-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  transform: translate(-50%, -50%) scale(0.4);
+  opacity: 0;
+  animation: nerdlyRadarPulse 2.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.nerdly-radar-ring--1 {
+  width: 72px;
+  height: 72px;
+}
+
+.nerdly-radar-ring--2 {
+  width: 128px;
+  height: 128px;
+  animation-delay: 0.7s;
+}
+
+.nerdly-radar-you {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--user-pin);
+  border: 2px solid var(--surface);
+  box-shadow: 0 0 0 2px var(--user-pin);
+  transform: translate(-50%, -50%);
+}
+
+.nerdly-radar-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+
+.nerdly-radar-pin__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--ink-muted);
+  border: 2px solid var(--surface);
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.nerdly-radar-pin--active .nerdly-radar-pin__dot {
+  background: var(--accent);
+  transform: scale(1.35);
+}
+
+.nerdly-radar-pin__tag {
+  font-size: 0.65rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ink);
+}
+
+.nerdly-geo-info {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.nerdly-url-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  font-size: 0.78rem;
+  overflow: hidden;
+}
+
+.nerdly-url-bar__lock {
+  font-size: 0.55rem;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.nerdly-url-bar code {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nerdly-geo-list {
+  display: grid;
+  gap: 5px;
+}
+
+.nerdly-geo-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+}
+
+.nerdly-geo-row--active {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.nerdly-geo-row--active code {
+  color: var(--paper);
+  background: rgba(255, 255, 255, 0.14);
+  border-color: transparent;
+}
+
+/* Mobile Sheet & Steady Pins Diagram */
+.nerdly-phone-split {
+  display: grid;
+  grid-template-columns: 152px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+
+.nerdly-mini-phone {
+  position: relative;
+  height: 186px;
+  border-radius: 16px;
+  border: 2px solid var(--ink);
+  background: var(--map-bg);
+  overflow: hidden;
+}
+
+.nerdly-mini-phone__top {
+  position: relative;
+  z-index: 3;
+  padding: 8px;
+}
+
+.nerdly-mini-search {
+  display: block;
+  height: 16px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+}
+
+.nerdly-mini-controls {
+  position: absolute;
+  top: 32px;
+  right: 8px;
+  z-index: 2;
+  display: grid;
+  gap: 3px;
+  transition: opacity 0.22s ease;
+}
+
+.nerdly-mini-controls span {
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.nerdly-mini-controls--hidden {
+  opacity: 0;
+}
+
+.nerdly-mini-map {
+  position: absolute;
+  inset: 0;
+}
+
+.nerdly-mini-pin {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  background: var(--accent);
+  border: 2px solid var(--surface);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22);
+  transform: translate(-50%, -50%) scale(1);
+  transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+}
+
+.nerdly-mini-pin--out {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.3);
+}
+
+.nerdly-mini-sheet {
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  bottom: 5px;
+  height: 62px;
+  z-index: 4;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  padding: 6px 10px;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  transition: height 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nerdly-mini-sheet--expanded {
+  height: 136px;
+}
+
+.nerdly-mini-handle {
+  width: 24px;
+  height: 3px;
+  margin: 0 auto 2px;
+  border-radius: 999px;
+  background: var(--border-strong);
+}
+
+.nerdly-mini-line {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--ink);
+  opacity: 0.78;
+}
+
+.nerdly-mini-line--short {
+  width: 64%;
+  opacity: 0.4;
+}
+
+.nerdly-phone-notes {
+  display: grid;
+  gap: 10px;
+}
+
+.nerdly-phone-stat {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: grid;
+  gap: 3px;
+}
+
+.nerdly-phone-stat strong {
+  font-size: 0.8rem;
+  color: var(--ink);
+}
+
+.nerdly-phone-stat span {
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
 }
 
 .nerdly-p99-grid {
@@ -1123,24 +1510,24 @@
   gap: 10px;
   padding: 8px 10px;
   border-radius: 8px;
-  border: 1px solid rgba(17, 17, 17, 0.12);
-  background: #ffffff;
+  border: 1px solid var(--border);
+  background: var(--surface);
   font-size: 0.82rem;
 }
 
 .nerdly-p99-before {
-  color: rgba(17, 17, 17, 0.62);
+  color: var(--ink-muted);
   text-decoration: line-through;
 }
 
 .nerdly-p99-arrow {
-  color: #d93b2b;
+  color: var(--accent-ink);
   font-weight: 700;
 }
 
 .nerdly-p99-after {
   font-weight: 600;
-  color: #111111;
+  color: var(--ink);
 }
 
 @keyframes barGrow {
@@ -1158,6 +1545,34 @@
   }
   to {
     stroke-dashoffset: 0;
+  }
+}
+
+@keyframes packetSlide {
+  0% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes nerdlyRadarPulse {
+  0% {
+    opacity: 0.65;
+    transform: translate(-50%, -50%) scale(0.4);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.1);
   }
 }
 
@@ -1255,7 +1670,7 @@
   }
 
   .flow-canvas {
-    height: 248px;
+    min-height: 248px;
     padding: 12px;
   }
 
@@ -1267,11 +1682,24 @@
   .nerdly-p99-arrow {
     display: none;
   }
+
+  .nerdly-geo-grid,
+  .nerdly-phone-split {
+    grid-template-columns: 1fr;
+  }
+
+  .nerdly-step-pill,
+  .nerdly-geo-row {
+    min-height: 38px;
+    padding: 7px 12px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .nerdly-bar-fill,
   .nerdly-dash-line,
+  .nerdly-packet,
+  .nerdly-radar-ring,
   .flow-tab__bar,
   .anim-scene,
   .anim-pill--selected,

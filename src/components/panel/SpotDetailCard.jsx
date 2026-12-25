@@ -22,6 +22,8 @@ export default function SpotDetailCard({
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const shareWrapRef = useRef(null);
+  const shareTriggerRef = useRef(null);
+  const shareMenuRef = useRef(null);
 
   const priceLabel = PRICE_TIER_META[outlet.priceRange] || "Moderate";
   const distanceText = formatDistance(outlet.distanceKm, outlet.distanceReferenceLabel);
@@ -47,9 +49,34 @@ export default function SpotDetailCard({
       return undefined;
     }
 
+    const focusTimer = window.requestAnimationFrame(() => {
+      const firstItem = shareMenuRef.current?.querySelector('[role="menuitem"]');
+      firstItem?.focus();
+    });
+
     function handleOutsideOrEsc(event) {
-      if (event.type === "keydown" && event.key === "Escape") {
-        setIsShareOpen(false);
+      if (event.type === "keydown") {
+        if (event.key === "Escape") {
+          setIsShareOpen(false);
+          shareTriggerRef.current?.focus();
+          return;
+        }
+        if (
+          (event.key === "ArrowDown" || event.key === "ArrowUp") &&
+          shareMenuRef.current
+        ) {
+          const items = Array.from(
+            shareMenuRef.current.querySelectorAll('[role="menuitem"]')
+          );
+          if (!items.length) return;
+          event.preventDefault();
+          const currentIndex = items.indexOf(document.activeElement);
+          const nextIndex =
+            event.key === "ArrowDown"
+              ? (currentIndex + 1) % items.length
+              : (currentIndex - 1 + items.length) % items.length;
+          items[nextIndex].focus();
+        }
         return;
       }
       if (
@@ -64,6 +91,7 @@ export default function SpotDetailCard({
     document.addEventListener("pointerdown", handleOutsideOrEsc);
     window.addEventListener("keydown", handleOutsideOrEsc);
     return () => {
+      window.cancelAnimationFrame(focusTimer);
       document.removeEventListener("pointerdown", handleOutsideOrEsc);
       window.removeEventListener("keydown", handleOutsideOrEsc);
     };
@@ -160,11 +188,14 @@ export default function SpotDetailCard({
 
           <div ref={shareWrapRef} className="spot-share-wrap">
             <button
+              ref={shareTriggerRef}
               type="button"
               className={`spot-share-trigger ${isShareOpen ? "spot-share-trigger--active" : ""}`}
               onClick={handleShareClick}
               aria-label="Share spot"
+              aria-haspopup="menu"
               aria-expanded={isShareOpen}
+              aria-controls="spot-share-menu"
               title="Share"
             >
               <svg
@@ -187,7 +218,13 @@ export default function SpotDetailCard({
             </button>
 
             {isShareOpen && (
-              <div className="spot-share-menu" role="menu" aria-label="Share options">
+              <div
+                ref={shareMenuRef}
+                id="spot-share-menu"
+                className="spot-share-menu"
+                role="menu"
+                aria-label="Share options"
+              >
                 <a
                   href={xShareUrl}
                   target="_blank"
